@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>旅の宿ログ｜お宿の備忘録</title>
+
+  <!-- iOS Home Screen (PWA) Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="旅の宿ログ" />
+  <meta name="theme-color" content="#1E3A2F" />
+
+  <!-- App icons & manifest (PNG files: iOS ignores SVG touch icons) -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF7F2',
+            forest: '#1E3A2F',
+            forestLight: '#2E5244',
+            terracotta: '#B85032',
+            gold: '#B08D57',
+            goldLight: '#F4ECE0',
+            borderWarm: '#E6DFD3',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            serif: ['"Noto Serif JP"', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      background-color: #FAF7F2;
+      color: #2A2A2A;
+      font-family: 'Noto Sans JP', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(6.5rem + var(--safe-bottom));
+    }
+
+    .header-safe {
+      padding-top: calc(1.25rem + var(--safe-top));
+    }
+
+    .footer-safe {
+      padding-bottom: calc(0.875rem + var(--safe-bottom));
+    }
+
+    .fab-safe {
+      bottom: calc(1.25rem + var(--safe-bottom));
+    }
+
+    /* Prevent iOS Safari auto-zoom on focus (must be >= 16px) */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .modal-sheet {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Freeze the page behind an open modal (iOS lets the background scroll otherwise) */
+    html.modal-open, html.modal-open body {
+      overflow: hidden;
+    }
+
+    /* No double-tap zoom delay on controls */
+    button, a, select, summary {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] antialiased">
+
+  <!-- Keeps scrolling content from showing under the iOS status bar / notch -->
+  <div class="fixed top-0 inset-x-0 z-40 bg-forest pointer-events-none" style="height: var(--safe-top);"></div>
+
+  <!-- ==================== HEADER & CLOUD SYNC BAR ==================== -->
+  <header class="bg-forest text-white header-safe pb-6 px-4 rounded-b-3xl shadow-md relative overflow-hidden">
+    <div class="w-48 h-48 rounded-full border border-white/10 absolute -top-14 -right-14 pointer-events-none"></div>
+
+    <div class="max-w-xl mx-auto">
+      <!-- Top Row: Title + Action Buttons -->
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <span class="inline-block text-[10px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full bg-gold/25 border border-gold/50 text-[#F3DFBE] mb-1">
+            PERSONAL INN JOURNAL
+          </span>
+          <h1 class="font-serif text-2xl font-bold tracking-wide">旅の宿ログ</h1>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Add to Home Screen Guide Button -->
+          <button id="openPwaGuideBtn" type="button"
+            class="bg-white/12 hover:bg-white/20 active:scale-95 transition text-white text-xs font-bold px-3 py-2 rounded-xl border border-white/20">
+            📱 ホーム追加
+          </button>
+          <!-- Backup / Import / Reset Presets Button -->
+          <button id="openDataModalBtn" type="button"
+            class="bg-white/12 hover:bg-white/20 active:scale-95 transition text-white text-xs font-bold px-3 py-2 rounded-xl border border-white/20">
+            ⚙️ 管理
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloud Sync Status Pill -->
+      <div class="mb-4">
+        <button id="authStatusBtn" type="button"
+          class="w-full flex items-center justify-between bg-white/10 hover:bg-white/15 active:scale-[0.99] transition border border-white/20 rounded-2xl px-3.5 py-2.5 text-left">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0"></span>
+            <div class="min-w-0">
+              <div id="syncTitle" class="text-xs font-bold text-white truncate">クラウド同期の準備中...</div>
+              <div id="syncSubtitle" class="text-[11px] text-[#CBE0D6] truncate">端末内キャッシュは自動保存されます</div>
+            </div>
+          </div>
+          <span id="authActionLabel" class="shrink-0 ml-2 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-gold text-white">管理</span>
+        </button>
+      </div>
+
+      <!-- 3-Column Summary Metrics -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-[#C8D8D1] mb-0.5">記録済みの宿</div>
+          <div class="text-lg font-bold">
+            <span id="statRecordedCount">0</span><span class="text-xs font-normal text-[#C8D8D1] ml-0.5">軒</span>
+          </div>
+        </div>
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-[#C8D8D1] mb-0.5">平均総合★</div>
+          <div class="text-lg font-bold text-[#F6DFB6]">
+            ★ <span id="statAvgRating">-</span>
+          </div>
+        </div>
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-[#C8D8D1] mb-0.5">また行きたい</div>
+          <div class="text-lg font-bold">
+            <span id="statRepeatCount">0</span><span class="text-xs font-normal text-[#C8D8D1] ml-0.5">軒</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== STICKY SEARCH, FILTER & SORT BAR ==================== -->
+  <div class="sticky z-30 bg-cream/95 backdrop-blur-md border-b border-borderWarm px-4 pt-3 pb-2.5" style="top: var(--safe-top);">
+    <div class="max-w-xl mx-auto space-y-2.5">
+      <!-- Search + Sort Row -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
+          <input id="searchInput" type="search" placeholder="宿名・部屋・タグ・メモで検索"
+            class="w-full bg-white border border-borderWarm rounded-xl pl-9 pr-8 py-2 text-base focus:outline-none focus:border-forest transition" />
+          <button id="clearSearchBtn" type="button" aria-label="検索をクリア"
+            class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm px-1.5 py-0.5">✕</button>
+        </div>
+
+        <select id="sortSelect" aria-label="並び替え"
+          class="bg-white border border-borderWarm rounded-xl px-2.5 py-2 text-xs font-bold text-forest focus:outline-none focus:border-forest shrink-0">
+          <option value="dateDesc">新しい順</option>
+          <option value="dateAsc">古い順</option>
+          <option value="ratingDesc">総合★順</option>
+        </select>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div id="filterTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-filter="all"
+          class="filter-tab active shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-forest text-white">
+          すべて (<span class="count-all">0</span>)
+        </button>
+        <button type="button" data-filter="pending"
+          class="filter-tab shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-white text-terracotta border border-terracotta/40">
+          記録待ち (<span class="count-pending">0</span>)
+        </button>
+        <button type="button" data-filter="recorded"
+          class="filter-tab shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-white text-gray-700 border border-borderWarm">
+          記録済み (<span class="count-recorded">0</span>)
+        </button>
+        <button type="button" data-filter="repeat"
+          class="filter-tab shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-white text-gray-700 border border-borderWarm">
+          ぜひまた行きたい (<span class="count-repeat">0</span>)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN INN LIST ==================== -->
+  <main class="max-w-xl mx-auto px-4 pt-4">
+    <div id="emptyState" class="hidden py-14 text-center bg-white rounded-2xl border border-borderWarm p-6 mt-2">
+      <div class="text-3xl mb-2">🏡</div>
+      <p class="font-serif font-bold text-forest text-base mb-1">該当するお宿がありません</p>
+      <p class="text-xs text-gray-500 mb-4">条件を変えるか、右下のボタンから新しいお宿を追加してください。</p>
+      <button type="button" id="resetFilterBtn" class="text-xs font-bold text-terracotta underline py-1 px-3">
+        フィルターをリセット
+      </button>
+    </div>
+
+    <div id="innList" class="space-y-4"></div>
+  </main>
+
+  <!-- ==================== FLOATING ADD BUTTON ==================== -->
+  <div class="fixed inset-x-0 fab-safe px-4 z-30 pointer-events-none">
+    <div class="max-w-xl mx-auto flex justify-end">
+      <button id="openAddModalBtn" type="button"
+        class="pointer-events-auto flex items-center gap-2 bg-terracotta hover:bg-[#a34327] active:scale-95 transition text-white font-bold text-sm px-5 py-3.5 rounded-full shadow-lg shadow-terracotta/30">
+        <span class="text-lg leading-none">＋</span>
+        <span>宿を追加</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== RECORD / EDIT MODAL (No Backdrop Close) ==================== -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-label="宿泊記録の入力">
+    <!-- Backdrop: intentionally does NOT close modal on tap to prevent accidental loss of text -->
+    <div class="fixed inset-0 bg-black/55 backdrop-blur-[2px]"></div>
+
+    <div class="fixed inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center pointer-events-none">
+      <div id="modalSheet" style="max-height: 90vh; max-height: calc(100dvh - var(--safe-top) - 0.5rem);"
+        class="modal-sheet pointer-events-auto bg-cream w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col translate-y-full sm:translate-y-0">
+
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-5 py-4 bg-white border-b border-borderWarm rounded-t-3xl shrink-0">
+          <div>
+            <span id="modalSubtitle" class="text-[11px] font-bold text-terracotta block">STAY RECORD</span>
+            <h2 id="modalTitle" class="font-serif text-lg font-bold text-forest">宿泊記録を入力</h2>
+          </div>
+          <button id="closeModalBtn" type="button"
+            class="px-3 py-2 rounded-xl bg-cream text-gray-700 hover:bg-borderWarm text-xs font-bold">
+            キャンセル ✕
+          </button>
+        </div>
+
+        <!-- Scrollable Form Body -->
+        <form id="innForm" class="overflow-y-auto overscroll-contain px-5 py-4 space-y-5 flex-1">
+          <input type="hidden" id="editInnId" />
+
+          <!-- 1. Basic Info & Room Type (No Price Field) -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1">宿名 <span class="text-terracotta">*</span></label>
+              <input id="inputName" type="text" required placeholder="例：霧島温泉 夫婦露天風呂の宿 天テラス"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-forest" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-forest mb-1">宿泊日</label>
+                <input id="inputDate" type="date"
+                  class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-forest mb-1">エリア・住所</label>
+                <input id="inputArea" type="text" placeholder="例：鹿児島県霧島市"
+                  class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+              </div>
+            </div>
+
+            <!-- Room Type Chips + Free Input -->
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1.5">部屋タイプ（チップ選択 or 自由入力）</label>
+              <div id="roomTypeChips" class="flex flex-wrap gap-1.5 mb-2">
+                <!-- Populated by JS -->
+              </div>
+              <input id="inputRoomType" type="text" placeholder="例：露天風呂付和洋室・メゾネット棟"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+            </div>
+
+            <!-- Google Maps URL Input with Auto-Extraction -->
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1">GoogleマップURL（任意）</label>
+              <input id="inputMapUrl" type="text" placeholder="Googleマップの共有リンクをそのまま貼り付け可"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+              <p class="text-[11px] text-gray-500 mt-1">※空欄のまま保存しても「宿名＋エリア」から自動で地図リンクを生成します。</p>
+            </div>
+          </div>
+
+          <!-- 2. 5-Category Star Ratings -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-4">
+            <div class="flex items-center justify-between border-b border-borderWarm pb-2">
+              <span class="text-xs font-bold text-forest">5項目 ★評価（タップで選択）</span>
+              <span class="text-[11px] text-gray-500">1:イマイチ 〜 5:最高</span>
+            </div>
+            <div id="starCategoriesContainer" class="space-y-3.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 3. Repeat Intention -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm">
+            <label class="block text-xs font-bold text-forest mb-2.5">リピート意向</label>
+            <div id="repeatSelector" class="grid grid-cols-3 gap-2">
+              <button type="button" data-repeat="ぜひまた行きたい"
+                class="repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95">
+                💖 ぜひまた行きたい
+              </button>
+              <button type="button" data-repeat="機会があれば"
+                class="repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95">
+                🌿 機会があれば
+              </button>
+              <button type="button" data-repeat="1回で満足"
+                class="repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95">
+                👌 1回で満足
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Good Points Multi-Select Chips -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm">
+            <label class="block text-xs font-bold text-forest mb-2.5">良かったポイント（複数選択OK）</label>
+            <div id="tagSelector" class="flex flex-wrap gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 5. Short Text Memos -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1">✨ 一番良かったハイライト</label>
+              <textarea id="inputHighlight" rows="2" placeholder="例：部屋の半露天風呂からの景色、地獄蒸し朝食が最高だった"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1">♨️ お風呂・食事・お酒のメモ</label>
+              <textarea id="inputFoodBath" rows="2" placeholder="例：源泉の温度がちょうど良い、BBQのボリューム満点、地酒が美味しかった"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1">📝 気になった点・次回への教訓</label>
+              <textarea id="inputNextMemo" rows="2" placeholder="例：冬はテラスが寒いのでサウナポンチョ必須、お湯張りは到着直後に始める"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+            </div>
+          </div>
+
+          <!-- Delete Record Button -->
+          <div id="deleteArea" class="hidden pt-1 pb-2 text-center">
+            <button id="triggerDeleteBtn" type="button" class="text-xs font-bold text-red-600 underline py-2 px-4">
+              このお宿の記録を削除する
+            </button>
+          </div>
+        </form>
+
+        <!-- Sticky Footer Save Button -->
+        <div class="px-5 pt-3 footer-safe bg-white border-t border-borderWarm shrink-0">
+          <button id="saveBtn" type="submit" form="innForm"
+            class="w-full bg-forest hover:bg-forestLight active:scale-[0.99] transition text-white font-bold text-base py-3.5 rounded-2xl shadow-md">
+            この内容で保存する
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== iOS HOME SCREEN (PWA) GUIDE MODAL ==================== -->
+  <div id="pwaModal" role="dialog" aria-modal="true" aria-label="ホーム画面に追加" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-borderWarm">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif font-bold text-lg text-forest">📱 iPhoneホーム画面に追加</h3>
+        <button type="button" aria-label="閉じる" data-close-modal="pwaModal" class="w-8 h-8 rounded-full bg-cream text-gray-600 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-gray-600 leading-relaxed mb-4">
+        Safariで開いてホーム画面に追加すると、アドレスバーが消えて通常のアプリと同じようにワンタップで起動できます。
+      </p>
+      <div class="space-y-2.5 bg-cream p-3.5 rounded-2xl border border-borderWarm text-xs">
+        <div class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-forest text-white font-bold flex items-center justify-center shrink-0 text-[11px]">1</span>
+          <div>Safari画面下の<strong>共有ボタン（四角から上矢印 ↑）</strong>をタップ</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-forest text-white font-bold flex items-center justify-center shrink-0 text-[11px]">2</span>
+          <div>メニューを下にスクロールして<strong>「ホーム画面に追加」</strong>をタップ</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-gold text-white font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
+          <div>右上の<strong>「追加」</strong>を押すとアイコンが配置されます</div>
+        </div>
+      </div>
+      <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">
+        💡 <strong>大事な注意：</strong>Safariとホーム画面のアプリは、保存場所が別々です。ホーム画面に追加したら、<strong>そのアプリを開いて</strong>「⚙️管理」からログインしてください。ログインすれば、どこで開いても同じ記録が見られます。
+      </p>
+      <button type="button" aria-label="閉じる" data-close-modal="pwaModal"
+        class="mt-4 w-full py-3 rounded-xl bg-forest text-white text-xs font-bold">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== DATA MANAGEMENT (BACKUP / IMPORT / CLOUD) MODAL ==================== -->
+  <div id="dataModal" role="dialog" aria-modal="true" aria-label="データ管理" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-borderWarm max-h-[90dvh] overflow-y-auto overscroll-contain">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif font-bold text-lg text-forest">⚙️ データ管理・共有取り込み</h3>
+        <button type="button" aria-label="閉じる" data-close-modal="dataModal" class="w-8 h-8 rounded-full bg-cream text-gray-600 font-bold">✕</button>
+      </div>
+
+      <!-- Account / Cloud Sync Section -->
+      <div class="bg-cream p-3.5 rounded-2xl border border-borderWarm mb-4">
+        <div class="text-xs font-bold text-forest mb-1.5">☁️ クラウド同期（アカウント）</div>
+
+        <!-- Shown when no Firebase settings are embedded -->
+        <div id="authNotConfigured" class="hidden">
+          <p class="text-xs text-gray-600 leading-relaxed">クラウドの設定がまだ入っていないため、記録は<strong>この端末（このブラウザ）の中だけ</strong>に保存されています。下のバックアップを定期的に取ってください。</p>
+        </div>
+
+        <!-- Logged out -->
+        <div id="authLoggedOut" class="hidden">
+          <p class="text-xs text-gray-600 mb-3 leading-relaxed">メールアドレスとパスワードでログインすると、iPhoneでもPCでも同じ記録が見られます。</p>
+          <form id="authForm" class="space-y-2" novalidate>
+            <input id="authEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"
+              placeholder="メールアドレス"
+              class="w-full bg-white border border-borderWarm rounded-xl px-3 py-2.5 focus:outline-none focus:border-forest" />
+            <input id="authPassword" type="password" autocomplete="current-password"
+              placeholder="パスワード（6文字以上）"
+              class="w-full bg-white border border-borderWarm rounded-xl px-3 py-2.5 focus:outline-none focus:border-forest" />
+            <div class="grid grid-cols-2 gap-2">
+              <button id="emailLoginBtn" type="submit"
+                class="py-2.5 px-3 rounded-xl bg-forest text-white text-xs font-bold disabled:opacity-50">
+                ログイン
+              </button>
+              <button id="emailSignUpBtn" type="button"
+                class="py-2.5 px-3 rounded-xl bg-white border border-forest text-forest text-xs font-bold disabled:opacity-50">
+                はじめての方は新規登録
+              </button>
+            </div>
+          </form>
+          <button id="resetPasswordBtn" type="button" class="mt-2 text-[11px] text-gray-500 underline py-1">パスワードを忘れたとき</button>
+
+          <div id="googleSection" class="hidden mt-3 pt-3 border-t border-borderWarm">
+            <button id="googleSignInBtn" type="button"
+              class="w-full py-2.5 px-3 rounded-xl bg-white border border-borderWarm text-gray-700 text-xs font-bold">
+              Googleでログイン
+            </button>
+            <p class="text-[11px] text-gray-500 mt-1.5 leading-relaxed">※iPhoneのホーム画面アプリでは動かないことがあります。その場合はメールとパスワードをお使いください。</p>
+          </div>
+        </div>
+
+        <!-- Logged in -->
+        <div id="authLoggedIn" class="hidden">
+          <p id="dataModalAccountText" class="text-xs text-gray-600 mb-3 break-all"></p>
+          <button id="signOutBtn" type="button"
+            class="py-2.5 px-4 rounded-xl bg-white border border-borderWarm text-gray-700 text-xs font-bold">
+            ログアウト
+          </button>
+        </div>
+      </div>
+
+      <!-- JSON Export / Share -->
+      <div class="space-y-2.5 mb-4">
+        <div class="text-xs font-bold text-forest">📤 バックアップ書き出し・同行者へ送る</div>
+        <p class="text-[11px] text-gray-500">全データをJSON形式でコピーまたはファイル保存できます。同行者へそのまま渡すこともできます。</p>
+        <p id="backupInfo" class="text-[11px] font-bold text-forest"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportCopyBtn" type="button"
+            class="py-2.5 px-3 rounded-xl bg-goldLight text-[#5C441E] border border-gold/40 text-xs font-bold">
+            📋 JSONをコピー
+          </button>
+          <button id="exportFileBtn" type="button"
+            class="py-2.5 px-3 rounded-xl bg-goldLight text-[#5C441E] border border-gold/40 text-xs font-bold">
+            💾 ファイル保存
+          </button>
+        </div>
+      </div>
+
+      <!-- JSON Import -->
+      <div class="space-y-2 mb-4 pt-3 border-t border-borderWarm">
+        <div class="text-xs font-bold text-forest">📥 バックアップ・共有データの取り込み</div>
+        <p class="text-[11px] text-gray-500">送られてきたJSONテキストを貼り付けて「取り込む」を押すと、現在のリストに追加・統合されます。</p>
+        <textarea id="importJsonInput" rows="3" placeholder='[{"name":"...","stayDate":"2026-12-10",...}]'
+          class="w-full bg-cream/60 border border-borderWarm rounded-xl p-2.5 text-xs focus:outline-none focus:border-forest"></textarea>
+        <button id="importJsonBtn" type="button"
+          class="w-full py-2.5 rounded-xl bg-terracotta text-white text-xs font-bold">
+          JSONデータを取り込む
+        </button>
+      </div>
+
+      <!-- Re-seed Kyushu 3 Inns -->
+      <div class="pt-3 border-t border-borderWarm flex items-center justify-between">
+        <span class="text-[11px] text-gray-500">九州旅行の初期3宿を再追加</span>
+        <button id="reseedPresetsBtn" type="button"
+          class="py-1.5 px-3 rounded-lg bg-cream border border-borderWarm text-forest text-xs font-bold">
+          3宿を追加する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM DELETE MODAL ==================== -->
+  <div id="confirmDeleteModal" role="alertdialog" aria-modal="true" aria-label="削除の確認" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-borderWarm text-center">
+      <div class="text-2xl mb-2">🗑️</div>
+      <h3 class="font-serif font-bold text-base text-forest mb-1">この記録を削除しますか？</h3>
+      <p class="text-xs text-gray-500 mb-4">この記録の内容が、クラウドと端末内から消えます。元に戻せません。</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="cancelDeleteBtn" type="button"
+          class="py-2.5 rounded-xl border border-borderWarm text-xs font-bold text-gray-600">
+          やめる
+        </button>
+        <button id="confirmDeleteBtn" type="button"
+          class="py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">
+          削除する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-200" style="top: calc(1.5rem + var(--safe-top));">
+    <div id="toastMsg" class="bg-forest text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
+      保存しました
+    </div>
+  </div>
+
+
+  <!-- ==================== FIREBASE & APP LOGIC ==================== -->
+  <script type="module">
+
+    // =====================================================================
+    //  ★ クラウド同期（Firebase）の設定 ★
+    //  Firebaseコンソールで表示される設定値をここに入れます。
+    //  空のままでも動きます（その場合は「この端末の中だけ」に保存）。
+    //  ※この設定値は公開されても問題ない種類のものです。
+    //    データを守っているのは Firestore の「ルール」です。
+    // =====================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAkmz3Z0EvQcLQ3bsOnwdWOoSAOpqphgEA",
+      authDomain: "tabi-yado-log.firebaseapp.com",
+      projectId: "tabi-yado-log",
+      storageBucket: "tabi-yado-log.firebasestorage.app",
+      messagingSenderId: "45141161905",
+      appId: "1:45141161905:web:521ac4894889f4eaa56f90"
+    };
+    // Googleログインを使う場合だけ true にします（Firebase側の追加設定が必要）
+    const ENABLE_GOOGLE_LOGIN = false;
+
+    const CLOUD_CONFIGURED = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+    const FIREBASE_SDK_BASE = "https://www.gstatic.com/firebasejs/11.6.1/";
+
+    // --- 1. Constants ---
+    const SCHEMA_VERSION = 1;
+    const CACHE_PREFIX = "tabi_yado_log_v2:";
+    const LOCAL_ONLY_KEY = CACHE_PREFIX + "local";
+    const SEEDED_FLAG = "tabi_yado_log_seeded_v2";
+    const LAST_UID_KEY = "tabi_yado_log_last_uid_v2";
+    const LAST_BACKUP_KEY = "tabi_yado_log_last_backup_v2";
+    const BACKUP_REMIND_DAYS = 30;
+    const MODAL_IDS = ["formModal", "pwaModal", "dataModal", "confirmDeleteModal"];
+
+
+    const ROOM_TYPE_PRESETS = [
+      "露天風呂付客室",
+      "半露天・サウナ付",
+      "離れ・ヴィラ",
+      "和洋室",
+      "温泉付特別室",
+      "スタンダード"
+    ];
+
+    const STAR_CATEGORIES = [
+      { key: "ratingOverall", label: "総合満足度", icon: "⭐" },
+      { key: "ratingOnsen",   label: "温泉・お風呂・サウナ", icon: "♨️" },
+      { key: "ratingFood",    label: "食事・お酒", icon: "🍶" },
+      { key: "ratingRoom",    label: "客室・設備", icon: "🛏️" },
+      { key: "ratingService", label: "接客・コスパ", icon: "✨" }
+    ];
+
+    const GOOD_TAGS = [
+      "泉質・お湯が最高",
+      "プライベートサウナ",
+      "部屋食・個室食",
+      "料理・お酒が美味しい",
+      "客室が清潔・おしゃれ",
+      "景色・星空が綺麗",
+      "静かで落ち着く",
+      "接客が丁寧",
+      "コスパが良い"
+    ];
+
+    const PRESET_KYUSHU_INNS = [
+      {
+        id: "preset_20261210_kirinosato",
+        stayDate: "2026-12-10",
+        name: "霧島雲海の森 銘水の宿 霧の里",
+        area: "鹿児島県霧島市牧園町万膳626",
+        roomType: "",
+        mapUrl: "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJe7j0VfAFPzUR9HVPFUWJFCU",
+        status: "pending",
+        ratingOverall: 0,
+        ratingOnsen: 0,
+        ratingFood: 0,
+        ratingRoom: 0,
+        ratingService: 0,
+        repeatIntent: "",
+        tags: [],
+        highlight: "",
+        foodBathMemo: "",
+        nextMemo: "",
+        createdAt: 1733788800000,
+        updatedAt: 1733788800000
+      },
+      {
+        id: "preset_20261211_amaterasu",
+        stayDate: "2026-12-11",
+        name: "霧島温泉 夫婦露天風呂の宿 天テラス",
+        area: "鹿児島県霧島市牧園町高千穂3761",
+        roomType: "",
+        mapUrl: "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJ04IQ8gsbPzURusQedpJEGSI",
+        status: "pending",
+        ratingOverall: 0,
+        ratingOnsen: 0,
+        ratingFood: 0,
+        ratingRoom: 0,
+        ratingService: 0,
+        repeatIntent: "",
+        tags: [],
+        highlight: "",
+        foodBathMemo: "",
+        nextMemo: "",
+        createdAt: 1733875200000,
+        updatedAt: 1733875200000
+      },
+      {
+        id: "preset_20261212_waita",
+        stayDate: "2026-12-12",
+        name: "グランピングスパ・わいた",
+        area: "熊本県阿蘇郡小国町西里3069-1",
+        roomType: "半露天・サウナ付",
+        mapUrl: "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJIcN0XLs3QTURboYywbQQpxI",
+        status: "pending",
+        ratingOverall: 0,
+        ratingOnsen: 0,
+        ratingFood: 0,
+        ratingRoom: 0,
+        ratingService: 0,
+        repeatIntent: "",
+        tags: [],
+        highlight: "",
+        foodBathMemo: "",
+        nextMemo: "",
+        createdAt: 1733961600000,
+        updatedAt: 1733961600000
+      }
+    ];
+
+    // --- 2. Application State ---
+    let fb = null;                 // Firebase handles (set after the SDK has loaded)
+    let sdkFailed = false;         // SDK could not be downloaded (offline etc.)
+    let syncError = false;         // Firestore listener reported an error
+    let lastSyncedAt = null;
+    let currentUser = null;
+    let unsubscribeFirestore = null;
+    let allInns = [];              // includes tombstones ({id, deleted:true, updatedAt})
+    let activeFilter = "all";
+    let searchQuery = "";
+    let sortMode = "dateDesc";
+    let formDirty = false;
+    let formCloseTimer = null;
+
+    // Form State
+    let formRatings = {
+      ratingOverall: 0,
+      ratingOnsen: 0,
+      ratingFood: 0,
+      ratingRoom: 0,
+      ratingService: 0
+    };
+    let formRepeatIntent = "";
+    let formTags = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+
+    // --- 4. Security & Utility Helpers ---
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Extract clean https?:// URL even if user pastes "Inn Name https://maps.app.goo.gl/xxx"
+    function extractValidUrl(rawText) {
+      if (!rawText) return "";
+      const match = String(rawText).trim().match(/https?:\/\/[^\s"'<>]+/i);
+      if (!match) return "";
+      const url = match[0];
+      return /^https?:\/\//i.test(url) ? url : "";
+    }
+
+    // Return stored valid mapUrl or auto-generate official Google Maps Search URL
+    function resolveGoogleMapUrl(inn) {
+      const cleaned = extractValidUrl(inn.mapUrl);
+      if (cleaned) return cleaned;
+      const q = [inn.name, inn.area].filter(Boolean).join(" ").trim();
+      if (!q) return "";
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    }
+
+    // Format YYYY-MM-DD -> YYYY/MM/DD（曜）
+    function formatDateWithWeekday(isoStr) {
+      if (!isoStr) return "日程未設定";
+      const parts = isoStr.split("-");
+      if (parts.length !== 3) return isoStr;
+      const y = Number(parts[0]);
+      const m = Number(parts[1]);
+      const d = Number(parts[2]);
+      const dt = new Date(y, m - 1, d);
+      if (isNaN(dt.getTime())) return isoStr;
+      const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+      return `${y}/${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")}（${weekdays[dt.getDay()]}）`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toastMsg");
+      toastMsg.textContent = msg;
+      toast.classList.remove("opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0");
+      }, 2500);
+    }
+
+
+    // Local date as YYYY-MM-DD (NOT toISOString, which is UTC and shows "yesterday" before 9:00 JST)
+    function todayLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function liveInns() {
+      return allInns.filter(i => i && !i.deleted);
+    }
+
+    function upsertLocal(rec) {
+      const idx = allInns.findIndex(i => i.id === rec.id);
+      if (idx >= 0) allInns[idx] = rec;
+      else allInns.unshift(rec);
+    }
+
+    function isStandalone() {
+      return window.navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    }
+
+    // Clipboard: modern API first, then the old iOS-friendly fallback
+    async function copyToClipboardSafe(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        // fall through to legacy path
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "0";
+      ta.style.fontSize = "16px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    // --- 5. Local Storage helpers (never throw) ---
+    function lsGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, value); return true; }
+      catch (e) { console.error("localStorage write failed:", e); return false; }
+    }
+    function lsRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+    }
+
+    function cacheKey() {
+      return currentUser ? CACHE_PREFIX + currentUser.uid : LOCAL_ONLY_KEY;
+    }
+
+    function loadCache(key) {
+      const raw = lsGet(key);
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter(x => x && typeof x === "object" && x.id) : [];
+      } catch (e) {
+        console.error("Failed to read local cache:", e);
+        return [];
+      }
+    }
+
+    function saveLocalCache(list) {
+      if (!lsSet(cacheKey(), JSON.stringify(list))) {
+        showToast("この端末への保存に失敗しました");
+      }
+    }
+
+    // --- Overlays (modals) with background scroll lock ---
+    function updateScrollLock() {
+      const anyOpen = MODAL_IDS.some(id => {
+        const el = $(id);
+        return el && !el.classList.contains("hidden");
+      });
+      document.documentElement.classList.toggle("modal-open", anyOpen);
+    }
+    function openOverlay(id) {
+      const m = $(id);
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      updateScrollLock();
+    }
+    function closeOverlay(id) {
+      const m = $(id);
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      updateScrollLock();
+    }
+
+    // --- Firebase (loaded lazily so the app still opens when the SDK can't be fetched) ---
+    async function loadFirebase() {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(FIREBASE_SDK_BASE + "firebase-app.js"),
+        import(FIREBASE_SDK_BASE + "firebase-auth.js"),
+        import(FIREBASE_SDK_BASE + "firebase-firestore.js")
+      ]);
+      const app = appMod.initializeApp(FIREBASE_CONFIG);
+      const auth = authMod.getAuth(app);
+      let db;
+      try {
+        db = fsMod.initializeFirestore(app, {
+          localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() })
+        });
+      } catch (e) {
+        console.warn("Firestore persistence unavailable, using memory cache:", e);
+        db = fsMod.getFirestore(app);
+      }
+      fb = { app, auth, db, au: authMod, fs: fsMod };
+    }
+
+    function innsCol(uid) {
+      return fb.fs.collection(fb.db, "users", uid, "inns");
+    }
+    function innRef(uid, id) {
+      return fb.fs.doc(fb.db, "users", uid, "inns", id);
+    }
+    function cloudEnabled() {
+      return !!(fb && fb.db && currentUser);
+    }
+
+    function describeCloudError(err) {
+      const code = err && err.code;
+      if (code === "permission-denied") return "クラウドに保存できません（ルール設定を確認してください）";
+      return "クラウドへの保存に失敗しました。通信状況を確認してください";
+    }
+
+    // Fire-and-forget write: the UI never waits for the network (works even with a bad signal).
+    function cloudWrite(id, data, merge = true) {
+      if (!cloudEnabled()) return Promise.resolve();
+      return fb.fs.setDoc(innRef(currentUser.uid, id), data, { merge }).catch(err => {
+        console.error("Cloud write failed:", err);
+        showToast(describeCloudError(err));
+      });
+    }
+
+    // Items created while logged out are pushed up once after login (newer wins).
+    async function pushLocalOnlyToCloud(uid) {
+      const localList = loadCache(LOCAL_ONLY_KEY);
+      if (localList.length === 0) return;
+      // Server read on purpose: an empty offline cache must never make us overwrite newer cloud data.
+      const snap = await fb.fs.getDocsFromServer(innsCol(uid));
+      const cloudMap = new Map();
+      snap.forEach(d => cloudMap.set(d.id, d.data()));
+      const jobs = [];
+      for (const item of localList) {
+        const c = cloudMap.get(item.id);
+        if (!c || (Number(item.updatedAt) || 0) > (Number(c.updatedAt) || 0)) {
+          jobs.push(fb.fs.setDoc(innRef(uid, item.id), item, { merge: !item.deleted }));
+        }
+      }
+      await Promise.all(jobs);
+      lsSet(LOCAL_ONLY_KEY, "[]");
+    }
+
+    function stopCloudListener() {
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+        unsubscribeFirestore = null;
+      }
+    }
+
+    function startCloudListener(uid) {
+      stopCloudListener();
+      unsubscribeFirestore = fb.fs.onSnapshot(
+        innsCol(uid),
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach(d => list.push({ ...d.data(), id: d.id }));
+          // An empty first answer from an empty offline cache must not wipe what we already show.
+          if (snapshot.metadata.fromCache && list.length === 0 && allInns.length > 0) return;
+          allInns = list;
+          saveLocalCache(allInns);
+          syncError = false;
+          if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+            lastSyncedAt = new Date();
+          }
+          renderSyncUI();
+          renderDashboard();
+        },
+        (error) => {
+          console.error("Firestore onSnapshot error:", error);
+          syncError = true;
+          renderSyncUI();
+          showToast(error && error.code === "permission-denied"
+            ? "クラウドの権限エラーです（ルール設定を確認）"
+            : "クラウド同期でエラーが発生しました");
+        }
+      );
+    }
+
+    async function handleAuthChange(user) {
+      const prevUser = currentUser;
+      stopCloudListener();
+      if (prevUser && !user) {
+        // Explicit sign-out: don't leave the account's data cached on this device
+        lsRemove(CACHE_PREFIX + prevUser.uid);
+        lsRemove(LAST_UID_KEY);
+      }
+      currentUser = user;
+      syncError = false;
+      lastSyncedAt = null;
+
+      if (user) {
+        lsSet(LAST_UID_KEY, user.uid);
+        allInns = loadCache(CACHE_PREFIX + user.uid);
+        renderDashboard();
+        renderSyncUI();
+        try {
+          await pushLocalOnlyToCloud(user.uid);
+        } catch (e) {
+          console.warn("Local→cloud merge skipped:", e);
+          showToast("同期の準備に失敗しました。通信のよい所で開き直してください");
+        }
+        if (currentUser && currentUser.uid === user.uid) startCloudListener(user.uid);
+      } else {
+        allInns = loadCache(LOCAL_ONLY_KEY);
+        renderDashboard();
+        renderSyncUI();
+      }
+    }
+
+    // --- Sign-in / sign-up ---
+    function authErrorMessage(err) {
+      switch ((err && err.code) || "") {
+        case "auth/invalid-email": return "メールアドレスの形式が正しくありません";
+        case "auth/missing-password": return "パスワードを入力してください";
+        case "auth/weak-password": return "パスワードは6文字以上にしてください";
+        case "auth/email-already-in-use": return "すでに登録済みです。「ログイン」を押してください";
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found": return "メールアドレスまたはパスワードが違います";
+        case "auth/too-many-requests": return "試行回数が多すぎます。しばらくしてからお試しください";
+        case "auth/network-request-failed": return "通信できません。電波のよい所でお試しください";
+        case "auth/operation-not-allowed": return "この方法のログインが有効になっていません（Firebaseの設定を確認）";
+        case "auth/unauthorized-domain": return "このURLではGoogleログインが許可されていません";
+        default: return "ログインに失敗しました";
+      }
+    }
+
+    function requireCloud() {
+      if (!CLOUD_CONFIGURED) {
+        showToast("クラウド設定がまだありません（端末内保存で使えます）");
+        return false;
+      }
+      if (!fb) {
+        showToast(sdkFailed
+          ? "今は通信できません。電波のよい所で開き直してください"
+          : "クラウドを準備中です。少し待ってからお試しください");
+        return false;
+      }
+      return true;
+    }
+
+    function setAuthBusy(on) {
+      ["emailLoginBtn", "emailSignUpBtn"].forEach(id => { $(id).disabled = on; });
+    }
+
+    function readAuthFields() {
+      return { email: $("authEmail").value.trim(), password: $("authPassword").value };
+    }
+
+    async function handleEmailLogin() {
+      if (!requireCloud()) return;
+      const { email, password } = readAuthFields();
+      if (!email || !password) { showToast("メールアドレスとパスワードを入力してください"); return; }
+      setAuthBusy(true);
+      try {
+        await fb.au.signInWithEmailAndPassword(fb.auth, email, password);
+        $("authPassword").value = "";
+        showToast("ログインしました ☁️");
+      } catch (err) {
+        console.warn("Email login failed:", err);
+        showToast(authErrorMessage(err));
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+
+    async function handleEmailSignUp() {
+      if (!requireCloud()) return;
+      const { email, password } = readAuthFields();
+      if (!email || !password) { showToast("メールアドレスとパスワードを入力してください"); return; }
+      setAuthBusy(true);
+      try {
+        await fb.au.createUserWithEmailAndPassword(fb.auth, email, password);
+        $("authPassword").value = "";
+        showToast("登録してログインしました ☁️");
+      } catch (err) {
+        console.warn("Sign-up failed:", err);
+        showToast(authErrorMessage(err));
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+
+    async function handleResetPassword() {
+      if (!requireCloud()) return;
+      const { email } = readAuthFields();
+      if (!email) { showToast("上にメールアドレスを入れてから押してください"); return; }
+      try {
+        await fb.au.sendPasswordResetEmail(fb.auth, email);
+        showToast("再設定メールを送りました（迷惑メールも確認）");
+      } catch (err) {
+        console.warn("Password reset failed:", err);
+        showToast(authErrorMessage(err));
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!requireCloud()) return;
+      const provider = new fb.au.GoogleAuthProvider();
+      try {
+        await fb.au.signInWithPopup(fb.auth, provider);
+        showToast("Googleアカウントでログインしました ☁️");
+      } catch (err) {
+        // iOS home-screen apps often block popups: try a full-page redirect instead
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          try {
+            await fb.au.signInWithRedirect(fb.auth, provider);
+          } catch (redirErr) {
+            console.error("Redirect login failed:", redirErr);
+            showToast(authErrorMessage(redirErr));
+          }
+        } else if (err && err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") {
+          console.error("Popup login failed:", err);
+          showToast(authErrorMessage(err));
+        }
+      }
+    }
+
+    async function handleSignOut() {
+      if (!fb) return;
+      if (!confirm("ログアウトしますか？\nこの端末の表示は空になりますが、クラウドのデータは消えません。")) return;
+      try {
+        await fb.au.signOut(fb.auth);
+        showToast("ログアウトしました");
+      } catch (err) {
+        console.error("Sign-out failed:", err);
+        showToast("ログアウトに失敗しました");
+      }
+    }
+
+    // --- Sync status UI ---
+    function renderSyncUI() {
+      const dot = $("syncDot");
+      const title = $("syncTitle");
+      const subtitle = $("syncSubtitle");
+      const label = $("authActionLabel");
+
+      const setPill = (dotColor, t, s, labelText, labelClass) => {
+        dot.className = `w-2.5 h-2.5 rounded-full ${dotColor} shrink-0`;
+        title.textContent = t;
+        subtitle.textContent = s;
+        label.textContent = labelText;
+        label.className = `shrink-0 ml-2 text-[11px] font-bold px-2.5 py-1 rounded-lg ${labelClass}`;
+      };
+
+      const notConfiguredBox = $("authNotConfigured");
+      const loggedOutBox = $("authLoggedOut");
+      const loggedInBox = $("authLoggedIn");
+      notConfiguredBox.classList.add("hidden");
+      loggedOutBox.classList.add("hidden");
+      loggedInBox.classList.add("hidden");
+      $("googleSection").classList.toggle("hidden", !ENABLE_GOOGLE_LOGIN);
+
+      if (!CLOUD_CONFIGURED) {
+        setPill("bg-amber-300", "この端末の中だけに保存中", "バックアップをこまめに取ってください", "管理", "bg-gold text-white");
+        notConfiguredBox.classList.remove("hidden");
+      } else if (sdkFailed) {
+        setPill("bg-red-400", "クラウドに接続できません", "端末内の記録を表示中。電波のよい所で開き直してください", "管理", "bg-gold text-white");
+        loggedOutBox.classList.remove("hidden");
+      } else if (currentUser) {
+        const name = currentUser.displayName || currentUser.email || "アカウント";
+        loggedInBox.classList.remove("hidden");
+        $("dataModalAccountText").textContent = `ログイン中：${name}`;
+        if (syncError) {
+          setPill("bg-red-400", "クラウド同期エラー", "設定（ルール）やログイン状態を確認してください", "要確認", "bg-red-600 text-white");
+        } else {
+          const t = lastSyncedAt
+            ? `最終同期 ${lastSyncedAt.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`
+            : "同期しています…";
+          setPill("bg-emerald-400", `☁️ 同期中（${name}）`, t, "同期済", "bg-emerald-600 text-white");
+        }
+      } else {
+        setPill("bg-amber-300", "ログインしてクラウド同期", "今はこの端末の中だけ。ログインすると別の端末とも同期します", "ログイン", "bg-gold text-white");
+        loggedOutBox.classList.remove("hidden");
+      }
+    }
+
+    // --- Backup bookkeeping ---
+    function updateBackupInfo() {
+      const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
+      $("backupInfo").textContent = last
+        ? `最後のバックアップ：${new Date(last).toLocaleDateString("ja-JP")}`
+        : "まだバックアップを取っていません";
+    }
+    function markBackupDone() {
+      lsSet(LAST_BACKUP_KEY, String(Date.now()));
+      updateBackupInfo();
+    }
+    function maybeRemindBackup() {
+      if (currentUser) return; // cloud users are already backed up
+      const recorded = liveInns().filter(i => i.status === "recorded").length;
+      if (recorded === 0) return;
+      const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
+      if (Date.now() - last > BACKUP_REMIND_DAYS * 24 * 3600 * 1000) {
+        showToast("💾 「⚙️管理」からバックアップを取るのがおすすめです");
+      }
+    }
+
+
+    // --- 6. Form UI Builders & Modal Control ---
+    function buildFormControls() {
+      // Room Type Preset Chips
+      const roomChipsEl = document.getElementById("roomTypeChips");
+      roomChipsEl.innerHTML = ROOM_TYPE_PRESETS.map(rt => `
+        <button type="button" data-room-chip="${escapeHtml(rt)}"
+          class="room-chip-btn px-2.5 py-1.5 rounded-lg border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 transition active:scale-95">
+          ${escapeHtml(rt)}
+        </button>
+      `).join("");
+
+      roomChipsEl.querySelectorAll(".room-chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("inputRoomType").value = btn.dataset.roomChip;
+          syncRoomChipHighlight();
+        });
+      });
+
+      document.getElementById("inputRoomType").addEventListener("input", syncRoomChipHighlight);
+
+      // 5 Star Categories
+      const starContainer = document.getElementById("starCategoriesContainer");
+      starContainer.innerHTML = STAR_CATEGORIES.map(cat => `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-800">${cat.icon} ${escapeHtml(cat.label)}</span>
+            <span id="label_${cat.key}" class="text-xs font-bold text-gold">未選択</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" data-star-group="${cat.key}">
+            ${[1, 2, 3, 4, 5].map(num => `
+              <button type="button" data-cat="${cat.key}" data-val="${num}" aria-label="${escapeHtml(cat.label)} ${num}"
+                class="cat-star-btn py-2.5 rounded-xl border border-borderWarm bg-cream/50 text-center transition active:scale-95">
+                <span class="text-base leading-none block">★</span>
+                <span class="text-[11px] font-bold">${num}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      starContainer.querySelectorAll(".cat-star-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cat = btn.dataset.cat;
+          const val = Number(btn.dataset.val);
+          formRatings[cat] = (formRatings[cat] === val) ? 0 : val;
+          syncStarRatingsUI();
+        });
+      });
+
+      // Good Tags
+      const tagContainer = document.getElementById("tagSelector");
+      tagContainer.innerHTML = GOOD_TAGS.map(tag => `
+        <button type="button" data-tag="${escapeHtml(tag)}"
+          class="tag-btn px-3 py-2 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 transition active:scale-95">
+          ${escapeHtml(tag)}
+        </button>
+      `).join("");
+
+      tagContainer.querySelectorAll(".tag-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const t = btn.dataset.tag;
+          if (formTags.has(t)) formTags.delete(t);
+          else formTags.add(t);
+          syncTagsAndRepeatUI();
+        });
+      });
+
+      // Repeat Buttons
+      document.querySelectorAll(".repeat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.repeat;
+          formRepeatIntent = (formRepeatIntent === val) ? "" : val;
+          syncTagsAndRepeatUI();
+        });
+      });
+    }
+
+    function syncRoomChipHighlight() {
+      const currentVal = document.getElementById("inputRoomType").value.trim();
+      document.querySelectorAll(".room-chip-btn").forEach(btn => {
+        if (btn.dataset.roomChip === currentVal) {
+          btn.className = "room-chip-btn px-2.5 py-1.5 rounded-lg border-2 border-forest bg-forest text-xs font-bold text-white transition active:scale-95";
+        } else {
+          btn.className = "room-chip-btn px-2.5 py-1.5 rounded-lg border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 transition active:scale-95";
+        }
+      });
+    }
+
+    function syncStarRatingsUI() {
+      const ratingTexts = ["未選択", "★1", "★2", "★3", "★4", "★5"];
+      STAR_CATEGORIES.forEach(cat => {
+        const current = formRatings[cat.key] || 0;
+        const lbl = document.getElementById(`label_${cat.key}`);
+        if (lbl) lbl.textContent = ratingTexts[current] || "未選択";
+
+        document.querySelectorAll(`.cat-star-btn[data-cat="${cat.key}"]`).forEach(btn => {
+          const v = Number(btn.dataset.val);
+          if (v <= current) {
+            btn.className = "cat-star-btn py-2.5 rounded-xl border-2 border-gold bg-goldLight text-gold text-center transition active:scale-95 shadow-sm";
+          } else {
+            btn.className = "cat-star-btn py-2.5 rounded-xl border border-borderWarm bg-cream/50 text-gray-400 text-center transition active:scale-95";
+          }
+        });
+      });
+    }
+
+    function syncTagsAndRepeatUI() {
+      document.querySelectorAll(".repeat-btn").forEach(btn => {
+        if (btn.dataset.repeat === formRepeatIntent) {
+          btn.className = "repeat-btn px-2 py-3 rounded-xl border-2 border-terracotta bg-[#FDF3F0] text-xs font-bold text-terracotta text-center transition active:scale-95";
+        } else {
+          btn.className = "repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95";
+        }
+      });
+
+      document.querySelectorAll(".tag-btn").forEach(btn => {
+        if (formTags.has(btn.dataset.tag)) {
+          btn.className = "tag-btn px-3 py-2 rounded-xl border-2 border-forest bg-forest text-xs font-bold text-white transition active:scale-95";
+        } else {
+          btn.className = "tag-btn px-3 py-2 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 transition active:scale-95";
+        }
+      });
+    }
+
+
+    function markDirty() {
+      formDirty = true;
+    }
+
+    function openFormModal(inn = null) {
+      const formEl = $("innForm");
+      formEl.reset();
+
+      if (inn) {
+        $("modalSubtitle").textContent = inn.status === "recorded" ? "EDIT RECORD" : "NEW RECORD";
+        $("modalTitle").textContent = inn.status === "recorded" ? "宿泊記録を編集" : "感想を記録する";
+        $("editInnId").value = inn.id;
+        $("inputName").value = inn.name || "";
+        $("inputDate").value = inn.stayDate || "";
+        $("inputArea").value = inn.area || "";
+        $("inputRoomType").value = inn.roomType || "";
+        $("inputMapUrl").value = inn.mapUrl || "";
+        $("inputHighlight").value = inn.highlight || "";
+        $("inputFoodBath").value = inn.foodBathMemo || "";
+        $("inputNextMemo").value = inn.nextMemo || "";
+
+        formRatings = {
+          ratingOverall: Number(inn.ratingOverall) || 0,
+          ratingOnsen: Number(inn.ratingOnsen) || 0,
+          ratingFood: Number(inn.ratingFood) || 0,
+          ratingRoom: Number(inn.ratingRoom) || 0,
+          ratingService: Number(inn.ratingService) || 0
+        };
+        formRepeatIntent = inn.repeatIntent || "";
+        formTags = new Set(Array.isArray(inn.tags) ? inn.tags : []);
+        $("deleteArea").classList.remove("hidden");
+      } else {
+        $("modalSubtitle").textContent = "ADD NEW INN";
+        $("modalTitle").textContent = "新しい宿を追加";
+        $("editInnId").value = "";
+        $("inputDate").value = todayLocal();
+
+        formRatings = {
+          ratingOverall: 0,
+          ratingOnsen: 0,
+          ratingFood: 0,
+          ratingRoom: 0,
+          ratingService: 0
+        };
+        formRepeatIntent = "";
+        formTags = new Set();
+        $("deleteArea").classList.add("hidden");
+      }
+
+      syncRoomChipHighlight();
+      syncStarRatingsUI();
+      syncTagsAndRepeatUI();
+      formDirty = false;
+
+      clearTimeout(formCloseTimer);
+      const modal = $("formModal");
+      const sheet = $("modalSheet");
+      modal.classList.remove("hidden");
+      updateScrollLock();
+      formEl.scrollTop = 0;
+      requestAnimationFrame(() => {
+        sheet.classList.remove("translate-y-full");
+      });
+    }
+
+    function closeFormModal() {
+      const modal = $("formModal");
+      const sheet = $("modalSheet");
+      formDirty = false;
+      sheet.classList.add("translate-y-full");
+      clearTimeout(formCloseTimer);
+      formCloseTimer = setTimeout(() => {
+        modal.classList.add("hidden");
+        updateScrollLock();
+      }, 220);
+    }
+
+    // Cancel button: ask first if anything was typed, so a long memo is never lost by one tap
+    function requestCloseFormModal() {
+      if (formDirty && !confirm("入力した内容はまだ保存されていません。\n閉じてもよろしいですか？")) return;
+      closeFormModal();
+    }
+
+    function openDataModal() {
+      updateBackupInfo();
+      renderSyncUI();
+      openOverlay("dataModal");
+    }
+
+    // --- 7. Save, Delete & Share Actions ---
+    function handleSaveInn(e) {
+      e.preventDefault();
+      const name = $("inputName").value.trim();
+      if (!name) {
+        showToast("宿名を入力してください");
+        return;
+      }
+
+      const existingId = $("editInnId").value.trim();
+      const existingObj = existingId ? allInns.find(i => i.id === existingId) : null;
+      const id = existingId || `inn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const now = Date.now();
+
+      const innRecord = {
+        id,
+        name,
+        stayDate: $("inputDate").value,
+        area: $("inputArea").value.trim(),
+        roomType: $("inputRoomType").value.trim(),
+        mapUrl: extractValidUrl($("inputMapUrl").value),
+        ratingOverall: formRatings.ratingOverall,
+        ratingOnsen: formRatings.ratingOnsen,
+        ratingFood: formRatings.ratingFood,
+        ratingRoom: formRatings.ratingRoom,
+        ratingService: formRatings.ratingService,
+        repeatIntent: formRepeatIntent,
+        tags: Array.from(formTags),
+        highlight: $("inputHighlight").value.trim(),
+        foodBathMemo: $("inputFoodBath").value.trim(),
+        nextMemo: $("inputNextMemo").value.trim(),
+        status: "recorded",
+        deleted: false,
+        schemaVersion: SCHEMA_VERSION,
+        createdAt: (existingObj && existingObj.createdAt) || now,
+        updatedAt: now
+      };
+
+      // Local first: the screen and this device's copy update immediately...
+      upsertLocal(innRecord);
+      saveLocalCache(allInns);
+      renderDashboard();
+      // ...and the cloud copy follows in the background (no waiting on the network).
+      cloudWrite(id, innRecord);
+
+      closeFormModal();
+      showToast("宿泊記録を保存しました ✨");
+    }
+
+    function handleDeleteInn(id) {
+      if (!id) return;
+      const now = Date.now();
+      // Keep only a tiny "tombstone" so other devices learn about the deletion
+      // (and the note contents are really erased).
+      const tombstone = { id, deleted: true, schemaVersion: SCHEMA_VERSION, updatedAt: now };
+      upsertLocal(tombstone);
+      saveLocalCache(allInns);
+      renderDashboard();
+      cloudWrite(id, tombstone, false);
+
+      closeOverlay("confirmDeleteModal");
+      closeFormModal();
+      showToast("記録を削除しました");
+    }
+
+
+    // One-tap Share Card (navigator.share on iPhone with clipboard fallback)
+    async function shareSingleInn(inn) {
+      const mapLink = resolveGoogleMapUrl(inn);
+      const lines = [
+        `【宿ログ】${inn.name}`,
+        `📅 宿泊日：${formatDateWithWeekday(inn.stayDate)}`,
+      ];
+      if (inn.area) lines.push(`📍 エリア：${inn.area}`);
+      if (inn.roomType) lines.push(`🛏️ 部屋タイプ：${inn.roomType}`);
+
+      if (inn.status === "recorded") {
+        const starStr = (n) => (n > 0 ? `★${n}` : "-");
+        lines.push(`⭐ 総合満足度：${starStr(inn.ratingOverall)}（温泉/サウナ:${starStr(inn.ratingOnsen)}・食事/酒:${starStr(inn.ratingFood)}・客室:${starStr(inn.ratingRoom)}・接客/コスパ:${starStr(inn.ratingService)}）`);
+        if (inn.repeatIntent) lines.push(`💖 リピート意向：${inn.repeatIntent}`);
+        if (inn.tags && inn.tags.length > 0) lines.push(`🏷️ ポイント：${inn.tags.join(" / ")}`);
+        if (inn.highlight) lines.push(`✨ ハイライト：${inn.highlight}`);
+        if (inn.foodBathMemo) lines.push(`♨️ 風呂・食事・酒：${inn.foodBathMemo}`);
+        if (inn.nextMemo) lines.push(`📝 次回メモ：${inn.nextMemo}`);
+      } else {
+        lines.push(`✍️ ステータス：記録待ち`);
+      }
+
+      if (mapLink) {
+        lines.push(`🗺️ Googleマップ：${mapLink}`);
+      }
+
+      const shareText = lines.join("\n");
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `${inn.name}｜旅の宿ログ`,
+            text: shareText
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      if (await copyToClipboardSafe(shareText)) {
+        showToast("LINE等に貼れる共有テキストをコピーしました 📋");
+      } else {
+        showToast("コピーに失敗しました");
+      }
+    }
+
+    // --- 8. Render Dashboard ---
+    function renderDashboard() {
+      const recorded = liveInns().filter(i => i.status === "recorded");
+      const pending = liveInns().filter(i => i.status !== "recorded");
+      const repeat = recorded.filter(i => i.repeatIntent === "ぜひまた行きたい");
+
+      // Summary Metrics
+      document.getElementById("statRecordedCount").textContent = recorded.length;
+      const rated = recorded.filter(i => Number(i.ratingOverall) > 0);
+      if (rated.length > 0) {
+        const avg = rated.reduce((s, x) => s + Number(x.ratingOverall), 0) / rated.length;
+        document.getElementById("statAvgRating").textContent = avg.toFixed(1);
+      } else {
+        document.getElementById("statAvgRating").textContent = "-";
+      }
+      document.getElementById("statRepeatCount").textContent = repeat.length;
+
+      // Filter Counts
+      document.querySelector(".count-all").textContent = liveInns().length;
+      document.querySelector(".count-pending").textContent = pending.length;
+      document.querySelector(".count-recorded").textContent = recorded.length;
+      document.querySelector(".count-repeat").textContent = repeat.length;
+
+      // Filter & Search
+      const q = searchQuery.trim().toLowerCase();
+      let list = liveInns().filter(inn => {
+        if (activeFilter === "pending" && inn.status === "recorded") return false;
+        if (activeFilter === "recorded" && inn.status !== "recorded") return false;
+        if (activeFilter === "repeat" && (inn.status !== "recorded" || inn.repeatIntent !== "ぜひまた行きたい")) return false;
+
+        if (q) {
+          const blob = [
+            inn.name,
+            inn.area,
+            inn.roomType,
+            inn.repeatIntent,
+            inn.highlight,
+            inn.foodBathMemo,
+            inn.nextMemo,
+            ...(inn.tags || [])
+          ].join(" ").toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Sort
+      list.sort((a, b) => {
+        if (sortMode === "dateAsc") {
+          return (a.stayDate || "9999").localeCompare(b.stayDate || "9999");
+        }
+        if (sortMode === "ratingDesc") {
+          const diff = (Number(b.ratingOverall) || 0) - (Number(a.ratingOverall) || 0);
+          if (diff !== 0) return diff;
+        }
+        return (b.stayDate || "").localeCompare(a.stayDate || "");
+      });
+
+      const listEl = document.getElementById("innList");
+      const emptyEl = document.getElementById("emptyState");
+
+      if (list.length === 0) {
+        listEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+
+      listEl.innerHTML = list.map(inn => {
+        const isRecorded = inn.status === "recorded";
+        const safeMapUrl = resolveGoogleMapUrl(inn);
+        const roomPill = inn.roomType
+          ? `<span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-goldLight text-[#5F4720] border border-gold/30">🛏️ ${escapeHtml(inn.roomType)}</span>`
+          : "";
+
+        const mapBtnHtml = safeMapUrl
+          ? `<a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-[#F1F6F4] hover:bg-[#E2EFE9] text-forest border border-[#C5DBD1] text-xs font-bold transition">
+               <span>🗺️</span><span>Googleマップ</span>
+             </a>`
+          : "";
+
+        if (!isRecorded) {
+          return `
+            <article class="bg-white rounded-2xl border-2 border-dashed border-terracotta/45 p-4 shadow-sm">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-bold text-gray-500">📅 ${escapeHtml(formatDateWithWeekday(inn.stayDate))}</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDF3F0] text-terracotta border border-terracotta/25">
+                  ✍️ 記録待ち
+                </span>
+              </div>
+              <h3 class="font-serif text-base font-bold text-forest mb-1">${escapeHtml(inn.name)}</h3>
+              <div class="flex flex-wrap items-center gap-2 mb-3.5">
+                <span class="text-xs text-gray-500">📍 ${escapeHtml(inn.area || "エリア未設定")}</span>
+                ${roomPill}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-action="edit" data-id="${escapeHtml(inn.id)}"
+                  class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl bg-terracotta hover:bg-[#a34327] active:scale-[0.99] transition text-white text-xs font-bold shadow-sm">
+                  ✍️ 感想を記録する
+                </button>
+                ${mapBtnHtml}
+                <button type="button" data-action="share" data-id="${escapeHtml(inn.id)}"
+                  class="px-3 py-2 rounded-xl bg-cream hover:bg-borderWarm/60 text-gray-700 border border-borderWarm text-xs font-bold transition">
+                  📤 共有
+                </button>
+              </div>
+            </article>
+          `;
+        }
+
+        // Recorded Card
+        const overall = Number(inn.ratingOverall) || 0;
+        const overallStarsHtml = overall > 0
+          ? `<span class="text-gold font-bold text-sm">${"★".repeat(overall)}<span class="text-gray-300">${"★".repeat(5 - overall)}</span></span>`
+          : `<span class="text-xs text-gray-400">総合未評価</span>`;
+
+        const repeatBadge = inn.repeatIntent
+          ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+              inn.repeatIntent === "ぜひまた行きたい"
+                ? "bg-terracotta text-white"
+                : "bg-goldLight text-[#6E5226]"
+            }">${escapeHtml(inn.repeatIntent)}</span>`
+          : "";
+
+        // 4 Sub-Axis Compact Pills
+        const subAxes = [
+          { label: "温泉/風呂", val: Number(inn.ratingOnsen) || 0 },
+          { label: "食事/酒", val: Number(inn.ratingFood) || 0 },
+          { label: "客室/設備", val: Number(inn.ratingRoom) || 0 },
+          { label: "接客/コスパ", val: Number(inn.ratingService) || 0 }
+        ].filter(x => x.val > 0);
+
+        const subAxesHtml = subAxes.length > 0
+          ? `<div class="flex flex-wrap gap-1.5 mt-2.5">
+              ${subAxes.map(ax => `
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-cream border border-borderWarm text-gray-700">
+                  ${escapeHtml(ax.label)} <span class="text-gold">★${ax.val}</span>
+                </span>
+              `).join("")}
+            </div>`
+          : "";
+
+        const tagsHtml = (inn.tags && inn.tags.length > 0)
+          ? `<div class="flex flex-wrap gap-1.5 mt-2">
+              ${inn.tags.map(t => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-[#F1F6F4] text-forest border border-[#D4E3DC]">#${escapeHtml(t)}</span>`).join("")}
+            </div>`
+          : "";
+
+        const highlightHtml = inn.highlight
+          ? `<div class="mt-3 bg-cream rounded-xl p-3 border border-borderWarm/80">
+              <div class="text-[11px] font-bold text-gold mb-0.5">✨ 一番良かったハイライト</div>
+              <p class="text-xs text-gray-800 whitespace-pre-line leading-relaxed">${escapeHtml(inn.highlight)}</p>
+            </div>`
+          : "";
+
+        const foodBathHtml = inn.foodBathMemo
+          ? `<div class="mt-2 bg-cream/50 rounded-xl p-2.5 border border-borderWarm/60">
+              <div class="text-[11px] font-bold text-forest mb-0.5">♨️ お風呂・食事・お酒</div>
+              <p class="text-xs text-gray-700 whitespace-pre-line leading-relaxed">${escapeHtml(inn.foodBathMemo)}</p>
+            </div>`
+          : "";
+
+        const nextMemoHtml = inn.nextMemo
+          ? `<div class="mt-2 bg-[#FDF4F0] rounded-xl p-2.5 border border-[#E8B8A8]/70">
+              <div class="text-[11px] font-bold text-terracotta mb-0.5">📝 気になった点・次回への教訓</div>
+              <p class="text-xs text-[#6B2A18] whitespace-pre-line leading-relaxed">${escapeHtml(inn.nextMemo)}</p>
+            </div>`
+          : "";
+
+        return `
+          <article class="bg-white rounded-2xl border border-borderWarm p-4 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-bold text-gray-500">📅 ${escapeHtml(formatDateWithWeekday(inn.stayDate))}</span>
+              ${repeatBadge}
+            </div>
+
+            <h3 class="font-serif text-base font-bold text-forest mb-1">${escapeHtml(inn.name)}</h3>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs text-gray-500">📍 ${escapeHtml(inn.area || "エリア未設定")}</span>
+                ${roomPill}
+              </div>
+              <div>${overallStarsHtml}</div>
+            </div>
+
+            ${subAxesHtml}
+            ${tagsHtml}
+            ${highlightHtml}
+            ${foodBathHtml}
+            ${nextMemoHtml}
+
+            <div class="mt-3.5 pt-3 border-t border-borderWarm/70 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                ${mapBtnHtml}
+                <button type="button" data-action="share" data-id="${escapeHtml(inn.id)}"
+                  class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-cream hover:bg-borderWarm/60 text-gray-700 border border-borderWarm text-xs font-bold transition">
+                  <span>📤</span><span>共有</span>
+                </button>
+              </div>
+              <button type="button" data-action="edit" data-id="${escapeHtml(inn.id)}"
+                class="px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-bold transition active:scale-95">
+                ✏️ 編集
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+
+    // --- 9. Export / Import / Re-seed Handlers ---
+    function exportJsonString() {
+      return JSON.stringify(liveInns(), null, 2);
+    }
+
+    async function handleExportCopy() {
+      if (await copyToClipboardSafe(exportJsonString())) {
+        markBackupDone();
+        showToast("バックアップ用JSONをコピーしました 📋");
+      } else {
+        showToast("コピーに失敗しました");
+      }
+    }
+
+    // On iPhone the share sheet lets you pick "ファイルに保存"; elsewhere fall back to a normal download.
+    async function handleExportFile() {
+      const json = exportJsonString();
+      const fileName = `tabi_yado_log_${todayLocal()}.json`;
+      try {
+        const file = new File([json], fileName, { type: "application/json" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "旅の宿ログ バックアップ" });
+          markBackupDone();
+          showToast("バックアップを保存しました 💾");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.warn("File share failed, falling back to download:", err);
+      }
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      markBackupDone();
+      showToast("JSONファイルを保存しました 💾");
+    }
+
+    function sanitizeId(raw) {
+      // Firestore document ids can't contain "/" – keep ids to a safe alphabet
+      return String(raw || "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100);
+    }
+    function clampRating(n) {
+      return Math.min(5, Math.max(0, Math.round(Number(n) || 0)));
+    }
+
+    function handleImportJson() {
+      const raw = $("importJsonInput").value.trim();
+      if (!raw) {
+        showToast("JSONデータを貼り付けてください");
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (err) {
+        console.error("JSON import error:", err);
+        showToast("JSONの形式が正しくありません");
+        return;
+      }
+
+      const items = Array.isArray(parsed) ? parsed : [parsed];
+      const now = Date.now();
+      let importedCount = 0;
+
+      for (const item of items) {
+        if (!item || typeof item !== "object" || item.deleted === true || !item.name) continue;
+        const id = sanitizeId(item.id) || `inn_${now}_${Math.random().toString(36).slice(2, 6)}`;
+        const normalized = {
+          id,
+          name: String(item.name).trim(),
+          stayDate: /^\d{4}-\d{2}-\d{2}$/.test(item.stayDate || "") ? item.stayDate : "",
+          area: String(item.area || ""),
+          roomType: String(item.roomType || ""),
+          mapUrl: extractValidUrl(item.mapUrl || ""),
+          ratingOverall: clampRating(item.ratingOverall),
+          ratingOnsen: clampRating(item.ratingOnsen),
+          ratingFood: clampRating(item.ratingFood),
+          ratingRoom: clampRating(item.ratingRoom),
+          ratingService: clampRating(item.ratingService),
+          repeatIntent: String(item.repeatIntent || ""),
+          tags: Array.isArray(item.tags) ? item.tags.filter(t => typeof t === "string") : [],
+          highlight: String(item.highlight || ""),
+          foodBathMemo: String(item.foodBathMemo || ""),
+          nextMemo: String(item.nextMemo || ""),
+          status: item.status === "recorded" ? "recorded" : "pending",
+          deleted: false,
+          schemaVersion: SCHEMA_VERSION,
+          createdAt: Number(item.createdAt) || now,
+          updatedAt: now
+        };
+        upsertLocal(normalized);
+        cloudWrite(id, normalized);
+        importedCount++;
+      }
+
+      if (importedCount === 0) {
+        showToast("有効なお宿データが見つかりませんでした");
+        return;
+      }
+
+      saveLocalCache(allInns);
+      renderDashboard();
+      $("importJsonInput").value = "";
+      showToast(`${importedCount}件のお宿データを取り込みました ✨`);
+    }
+
+    function handleReseedPresets() {
+      const now = Date.now();
+      let added = 0;
+      for (const preset of PRESET_KYUSHU_INNS) {
+        const exists = liveInns().some(i => i.id === preset.id || i.name === preset.name);
+        if (!exists) {
+          const rec = { ...preset, deleted: false, schemaVersion: SCHEMA_VERSION, updatedAt: now };
+          upsertLocal(rec);
+          cloudWrite(preset.id, rec);
+          added++;
+        }
+      }
+      saveLocalCache(allInns);
+      renderDashboard();
+      showToast(added > 0 ? `九州旅行の${added}宿を追加しました ♨️` : "3宿ともすでに入っています");
+    }
+
+    // --- 10. Event Binding ---
+    function bindAllEvents() {
+      buildFormControls();
+
+      // Header & Modals
+      $("authStatusBtn").addEventListener("click", openDataModal);
+      $("openPwaGuideBtn").addEventListener("click", () => openOverlay("pwaModal"));
+      $("openDataModalBtn").addEventListener("click", openDataModal);
+
+      document.querySelectorAll("[data-close-modal]").forEach(btn => {
+        btn.addEventListener("click", () => closeOverlay(btn.dataset.closeModal));
+      });
+
+      // Form Modal Open/Close/Save
+      const formEl = $("innForm");
+      $("openAddModalBtn").addEventListener("click", () => openFormModal(null));
+      $("closeModalBtn").addEventListener("click", requestCloseFormModal);
+      formEl.addEventListener("submit", handleSaveInn);
+      // Anything typed or tapped in the form counts as an unsaved change
+      formEl.addEventListener("input", markDirty);
+      formEl.addEventListener("click", (e) => {
+        if (e.target.closest("[data-room-chip],[data-cat],[data-tag],[data-repeat]")) markDirty();
+      });
+
+      // Delete Confirmation
+      $("triggerDeleteBtn").addEventListener("click", () => openOverlay("confirmDeleteModal"));
+      $("cancelDeleteBtn").addEventListener("click", () => closeOverlay("confirmDeleteModal"));
+      $("confirmDeleteBtn").addEventListener("click", () => handleDeleteInn($("editInnId").value));
+
+      // Card List Actions (Edit / Share)
+      $("innList").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const inn = liveInns().find(i => i.id === btn.dataset.id);
+        if (!inn) return;
+        if (btn.dataset.action === "edit") openFormModal(inn);
+        if (btn.dataset.action === "share") shareSingleInn(inn);
+      });
+
+
+      // Search, Filter & Sort
+      const searchEl = document.getElementById("searchInput");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      searchEl.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        clearBtn.classList.toggle("hidden", !searchQuery);
+        renderDashboard();
+      });
+      clearBtn.addEventListener("click", () => {
+        searchQuery = "";
+        searchEl.value = "";
+        clearBtn.classList.add("hidden");
+        renderDashboard();
+      });
+
+      document.getElementById("sortSelect").addEventListener("change", (e) => {
+        sortMode = e.target.value;
+        renderDashboard();
+      });
+
+      document.querySelectorAll(".filter-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll(".filter-tab").forEach(tab => {
+            const f = tab.dataset.filter;
+            if (f === activeFilter) {
+              tab.className = "filter-tab active shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-forest text-white shadow-sm";
+            } else if (f === "pending") {
+              tab.className = "filter-tab shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-white text-terracotta border border-terracotta/40";
+            } else {
+              tab.className = "filter-tab shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-white text-gray-700 border border-borderWarm";
+            }
+          });
+          renderDashboard();
+        });
+      });
+
+      document.getElementById("resetFilterBtn").addEventListener("click", () => {
+        activeFilter = "all";
+        searchQuery = "";
+        searchEl.value = "";
+        clearBtn.classList.add("hidden");
+        document.querySelector(".filter-tab[data-filter='all']").click();
+      });
+
+
+      // Account / Data Management Modal Actions
+      $("authForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        handleEmailLogin();
+      });
+      $("emailSignUpBtn").addEventListener("click", handleEmailSignUp);
+      $("resetPasswordBtn").addEventListener("click", handleResetPassword);
+      $("googleSignInBtn").addEventListener("click", handleGoogleLogin);
+      $("signOutBtn").addEventListener("click", handleSignOut);
+
+      $("exportCopyBtn").addEventListener("click", handleExportCopy);
+      $("exportFileBtn").addEventListener("click", handleExportFile);
+      $("importJsonBtn").addEventListener("click", handleImportJson);
+      $("reseedPresetsBtn").addEventListener("click", handleReseedPresets);
+    }
+
+    // --- 11. Boot Sequence ---
+    async function init() {
+      bindAllEvents();
+      if (isStandalone()) $("openPwaGuideBtn").classList.add("hidden");
+
+      // Ask the browser not to evict our data when storage is tight (harmless if refused)
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          const p = navigator.storage.persist();
+          if (p && p.catch) p.catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
+
+      // 1. Show local data instantly (seed the 3 Kyushu inns on the very first launch)
+      let cached = loadCache(LOCAL_ONLY_KEY);
+      if (cached.length === 0 && !lsGet(SEEDED_FLAG)) {
+        cached = PRESET_KYUSHU_INNS.map(x => ({ ...x }));
+        lsSet(LOCAL_ONLY_KEY, JSON.stringify(cached));
+        lsSet(SEEDED_FLAG, "1");
+      }
+      // A returning cloud user sees their last known list right away instead of a blank screen
+      const lastUid = lsGet(LAST_UID_KEY);
+      if (CLOUD_CONFIGURED && lastUid) {
+        const userCache = loadCache(CACHE_PREFIX + lastUid);
+        if (userCache.length > 0) cached = userCache;
+      }
+      allInns = cached;
+      renderDashboard();
+      renderSyncUI();
+      setTimeout(maybeRemindBackup, 2500);
+
+      // 2. Cloud (optional)
+      if (!CLOUD_CONFIGURED) return;
+      try {
+        await loadFirebase();
+      } catch (e) {
+        console.warn("Firebase SDK could not be loaded:", e);
+        sdkFailed = true;
+        renderSyncUI();
+        showToast("オフラインのため、端末内の記録を表示しています");
+        return;
+      }
+
+      try {
+        await fb.au.getRedirectResult(fb.auth);
+      } catch (e) {
+        console.warn("Redirect result check:", e);
+      }
+
+      fb.au.onAuthStateChanged(fb.auth, handleAuthChange, (err) => {
+        console.error("Auth state error:", err);
+      });
+    }
+
+    init();
+
+  </script>
+</body>
+</html>
