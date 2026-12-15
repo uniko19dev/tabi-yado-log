@@ -64,7 +64,7 @@
     }
 
     .header-safe {
-      padding-top: calc(1.25rem + var(--safe-top));
+      padding-top: calc(1.75rem + var(--safe-top));
     }
 
     .footer-safe {
@@ -107,6 +107,14 @@
     .year-tab { padding: .5rem .85rem; border-radius: .75rem; font-size: .8125rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; border: 1px solid #DFD8C8; background: #FBF9F5; color: #3E423F; }
     .year-tab.active { background: #1E3A2F; border-color: #1E3A2F; color: #fff; }
 
+    /* iOS date inputs ignore width and push past the card: pin them inside */
+    input[type="date"] {
+      -webkit-appearance: none; appearance: none;
+      display: block; width: 100%; min-width: 0; max-width: 100%;
+      min-height: 2.9rem; text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
     /* No double-tap zoom delay on controls */
     button, a, select, summary {
       touch-action: manipulation;
@@ -122,16 +130,16 @@
   <header class="bg-forest text-[#F7F4EC] relative overflow-hidden border-b-4 border-double border-brass header-safe">
     <!-- very faint watermark: 「宿ログ」 or the selected year -->
     <div id="headerWatermark" aria-hidden="true"
-      class="pointer-events-none select-none font-serif font-bold text-[104px] leading-none text-white/[0.035] absolute -right-3 -bottom-3 tracking-tighter whitespace-nowrap">宿ログ</div>
+      class="pointer-events-none select-none font-serif font-bold text-[124px] leading-none text-white/[0.035] absolute -right-3 -bottom-4 tracking-tighter whitespace-nowrap">宿ログ</div>
 
-    <div class="max-w-lg mx-auto px-5 pb-5 relative z-10">
-      <div class="flex items-start justify-between gap-3 mb-5">
+    <div class="max-w-lg mx-auto px-5 pb-7 relative z-10">
+      <div class="flex items-start justify-between gap-3 mb-7">
         <div class="flex items-center gap-3.5 min-w-0">
           <!-- 落款印 -->
-          <div class="w-11 h-11 rounded-md bg-terracotta border border-[#D47A6A]/50 text-[#FBF8F1] flex items-center justify-center font-serif text-xl font-bold shadow-sm shrink-0">宿</div>
+          <div class="w-12 h-12 rounded-md bg-terracotta border border-[#D47A6A]/50 text-[#FBF8F1] flex items-center justify-center font-serif text-xl font-bold shadow-sm shrink-0">宿</div>
           <div class="min-w-0">
             <div class="text-[11px] tracking-[0.25em] text-[#D3C096] font-medium mb-0.5">お宿の備忘録</div>
-            <h1 class="font-serif text-[24px] font-bold tracking-[0.08em] text-[#FBF8F1] leading-tight">旅の宿ログ</h1>
+            <h1 class="font-serif text-[26px] font-bold tracking-[0.08em] text-[#FBF8F1] leading-tight">旅の宿ログ</h1>
           </div>
         </div>
 
@@ -151,22 +159,22 @@
       </div>
 
       <!-- 3 stats, thin dividers; follows the selected year -->
-      <div class="pt-4 border-t border-brass/35 grid grid-cols-3 divide-x divide-white/15">
+      <div class="pt-5 border-t border-brass/35 grid grid-cols-3 divide-x divide-white/15">
         <div class="pr-3 min-w-0">
           <div id="statYearLabel" class="text-[11px] tracking-wider text-[#B6C4BD] mb-1 truncate">累計宿泊</div>
-          <div class="font-serif text-[26px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
+          <div class="font-serif text-[30px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
             <span id="statRecordedCount">0</span><span class="font-sans text-[11px] font-normal text-[#B6C4BD] ml-1">軒</span>
           </div>
         </div>
         <div class="px-4 min-w-0">
-          <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1">平均満足度</div>
-          <div class="font-serif text-[26px] font-semibold text-[#E5C687] leading-none tabular-nums">
+          <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1.5">平均満足度</div>
+          <div class="font-serif text-[30px] font-semibold text-[#E5C687] leading-none tabular-nums">
             <span class="text-sm mr-0.5">★</span><span id="statAvgRating">-</span>
           </div>
         </div>
         <div class="pl-4 min-w-0">
-          <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1">また行きたい</div>
-          <div class="font-serif text-[26px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
+          <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1.5">また行きたい</div>
+          <div class="font-serif text-[30px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
             <span id="statRepeatCount">0</span><span class="font-sans text-[11px] font-normal text-[#B6C4BD] ml-1">軒</span>
           </div>
         </div>
@@ -203,7 +211,7 @@
             class="hidden flex absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center text-[#6B675D]"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <select id="sortSelect" aria-label="並び替え"
-          class="w-[5.5rem] bg-paper border border-borderWarm rounded-xl pl-2.5 pr-1 py-2.5 text-xs font-bold text-forest focus:outline-none focus:border-forest shrink-0">
+          class="w-[6.5rem] bg-paper border border-borderWarm rounded-xl pl-2.5 pr-1 py-2.5 text-xs font-bold text-forest focus:outline-none focus:border-forest shrink-0">
           <option value="dateDesc">新しい順</option>
           <option value="dateAsc">古い順</option>
           <option value="ratingDesc">総合★順</option>
@@ -266,17 +274,20 @@
           <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
             <div>
               <label class="block text-xs font-bold text-forest mb-1">宿名 <span class="text-terracotta">*</span></label>
-              <input id="inputName" type="text" required placeholder="例：霧島温泉 夫婦露天風呂の宿 天テラス"
-                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-forest" />
+              <div class="relative">
+                <input id="inputName" type="text" required autocomplete="off" placeholder="例：霧島温泉 夫婦露天風呂の宿 天テラス"
+                  class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-forest" />
+                <div id="rakutenSuggest" class="hidden absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-borderWarm rounded-xl shadow-lg max-h-72 overflow-y-auto overscroll-contain"></div>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div class="min-w-0">
                 <label class="block text-xs font-bold text-forest mb-1">宿泊日 <span class="text-terracotta">*</span></label>
                 <input id="inputDate" type="date" required
                   class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block text-xs font-bold text-forest mb-1">エリア・住所</label>
                 <input id="inputArea" type="text" placeholder="例：鹿児島県霧島市"
                   class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
@@ -364,7 +375,7 @@
                 class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
             </div>
             <div>
-              <label class="block text-xs font-bold text-forest mb-1"><span class="text-kaki mr-1">※</span>気になった点・次回への教訓</label>
+              <label class="block text-xs font-bold text-forest mb-1"><span class="text-kaki mr-1">▸</span>気になった点・次回への教訓</label>
               <textarea id="inputNextMemo" rows="2" placeholder="例：冬はテラスが寒いのでサウナポンチョ必須、お湯張りは到着直後に始める"
                 class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
             </div>
@@ -603,6 +614,125 @@
 
     // Room type is stored in separate fields (roomStyle / roomBaths / roomNote).
     // `roomType` stays as a combined display string so search, share and old backups keep working.
+    // =====================================================================
+    //  楽天トラベル 宿名の候補（任意機能）
+    //  2つの値が空のあいだは、何も通信せず、いつもどおり手入力だけで動きます。
+    //  楽天ウェブサービスで登録して取得した値を入れると、宿名を入力中に候補が出ます。
+    // =====================================================================
+    const RAKUTEN_APP_ID = "";
+    const RAKUTEN_ACCESS_KEY = "";
+    const RAKUTEN_ENDPOINT = "https://openapi.rakuten.co.jp/engine/api/Travel/KeywordHotelSearch/20260731";
+    const RAKUTEN_ENABLED = !!(RAKUTEN_APP_ID && RAKUTEN_ACCESS_KEY);
+
+    let rakutenTimer = null;
+    let rakutenSeq = 0;
+    const rakutenCache = new Map();
+
+    function jsonpRequest(url, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const cb = "__rk" + Date.now() + Math.floor(Math.random() * 10000);
+        const sc = document.createElement("script");
+        let timer;
+        const finish = (fn, v) => { clearTimeout(timer); delete window[cb]; sc.remove(); fn(v); };
+        window[cb] = (data) => finish(resolve, data);
+        sc.onerror = () => finish(reject, new Error("jsonp failed"));
+        timer = setTimeout(() => finish(reject, new Error("jsonp timeout")), timeoutMs);
+        sc.src = `${url}&callback=${cb}`;
+        document.head.appendChild(sc);
+      });
+    }
+
+    // Returns [{name, address}] or [] — never throws (any problem = no candidates, silently)
+    async function searchRakutenHotels(keyword) {
+      if (!RAKUTEN_ENABLED) return [];
+      const kw = keyword.trim();
+      if (kw.length < 2) return [];
+      if (rakutenCache.has(kw)) return rakutenCache.get(kw);
+
+      const url = `${RAKUTEN_ENDPOINT}?applicationId=${encodeURIComponent(RAKUTEN_APP_ID)}&accessKey=${encodeURIComponent(RAKUTEN_ACCESS_KEY)}` +
+        `&format=json&keyword=${encodeURIComponent(kw)}&searchField=1&hits=8&responseType=small`;
+      let data = null;
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 6000);
+        try {
+          const res = await fetch(url, { signal: ctl.signal });
+          clearTimeout(t);
+          if (!res.ok) return [];
+          data = await res.json();
+        } catch (e) {
+          clearTimeout(t);
+          // Blocked by the browser (cross-origin) -> the old-fashioned script-tag way
+          data = await jsonpRequest(url);
+        }
+      } catch (e) {
+        return [];
+      }
+
+      const out = [];
+      const hotels = data && Array.isArray(data.hotels) ? data.hotels : [];
+      for (const h of hotels) {
+        const entry = Array.isArray(h.hotel) ? h.hotel : [h];
+        const basicBlock = entry.find(x => x && x.hotelBasicInfo);
+        const b = basicBlock ? basicBlock.hotelBasicInfo : (h.hotelBasicInfo || null);
+        if (!b || !b.hotelName) continue;
+        out.push({ name: String(b.hotelName), address: `${b.address1 || ""}${b.address2 || ""}` });
+      }
+      rakutenCache.set(kw, out);
+      return out;
+    }
+
+    function hideRakutenList() {
+      const box = $("rakutenSuggest");
+      if (!box) return;
+      box.classList.add("hidden");
+      box.innerHTML = "";
+    }
+
+    function bindRakutenSuggest() {
+      if (!RAKUTEN_ENABLED) return;
+      const input = $("inputName");
+      const box = $("rakutenSuggest");
+
+      input.addEventListener("input", () => {
+        clearTimeout(rakutenTimer);
+        const kw = input.value;
+        if (kw.trim().length < 2) { rakutenSeq++; hideRakutenList(); return; }
+        rakutenTimer = setTimeout(async () => {
+          const seq = ++rakutenSeq;
+          const list = await searchRakutenHotels(kw);
+          if (seq !== rakutenSeq) return; // a newer keystroke is already being searched
+          if (list.length === 0) { hideRakutenList(); return; }
+          box.innerHTML = list.map((x, i) => `
+            <button type="button" data-rk="${i}" class="w-full text-left px-3.5 py-2.5 border-b border-[#EAE4D7] last:border-b-0 active:bg-goldLight">
+              <div class="text-[14px] font-bold text-forest leading-snug">${escapeHtml(x.name)}</div>
+              ${x.address ? `<div class="text-[11.5px] text-[#6B675D] mt-0.5">${escapeHtml(x.address)}</div>` : ""}
+            </button>`).join("") +
+            `<div class="px-3.5 py-1.5 text-[10.5px] text-[#6B675D] bg-cream/70">宿名の候補：楽天ウェブサービス</div>`;
+          box.classList.remove("hidden");
+          box._items = list;
+        }, 400);
+      });
+
+      box.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-rk]");
+        if (!btn || !box._items) return;
+        const item = box._items[Number(btn.dataset.rk)];
+        if (!item) return;
+        input.value = item.name;
+        if (item.address) $("inputArea").value = item.address;
+        markDirty();
+        rakutenSeq++;
+        hideRakutenList();
+      });
+
+      // Close the list when tapping elsewhere in the form
+      $("innForm").addEventListener("click", (e) => {
+        if (!e.target.closest("#rakutenSuggest") && e.target !== input) hideRakutenList();
+      });
+      input.addEventListener("keydown", (e) => { if (e.key === "Escape") hideRakutenList(); });
+    }
+
     const ROOM_STYLES = ["洋室", "和室", "和洋室", "グランピング", "離れ・ヴィラ"];
     const ROOM_BATHS = ["大浴場", "大浴場サウナ", "貸切風呂", "客室温泉", "客室露天", "部屋サウナ"];
 
@@ -1412,6 +1542,7 @@
     function openFormModal(inn = null) {
       const formEl = $("innForm");
       formEl.reset();
+      hideRakutenList();
 
       if (inn) {
         const rec = isRecordedInn(inn);
@@ -1486,6 +1617,7 @@
     }
 
     function closeFormModal() {
+      hideRakutenList();
       const modal = $("formModal");
       const sheet = $("modalSheet");
       formDirty = false;
@@ -1803,7 +1935,7 @@
 
         const memoText = inn.highlight || inn.foodBathMemo || inn.nextMemo || "";
         const memoMark = inn.highlight ? `<span class="text-gold font-bold mr-1">✦</span>`
-          : (inn.foodBathMemo ? `<span class="text-forest/80 font-bold mr-1">▸</span>` : `<span class="text-kaki font-bold mr-1">※</span>`);
+          : (inn.foodBathMemo ? `<span class="inline-block align-[-2px] mr-1 text-forest/80">${ICONS.sake}</span>` : `<span class="text-kaki font-bold mr-1">▸</span>`);
         const memoHtml = memoText
           ? `<p class="text-[13px] text-[#353836] leading-relaxed pt-2.5 mt-3 border-t border-[#EAE4D7] line-clamp-2">${memoMark}${escapeHtml(memoText)}</p>`
           : "";
@@ -1886,7 +2018,7 @@
       const memos = [];
       if (inn.highlight) memos.push(memo(`<span class="text-gold">✦</span><span class="text-gold">一番良かったハイライト</span>`, inn.highlight));
       if (inn.foodBathMemo) memos.push(memo(`<span class="text-forest">${ICONS.sake}</span><span class="text-forest">お風呂・食事・お酒メモ</span>`, inn.foodBathMemo));
-      if (inn.nextMemo) memos.push(memo(`<span class="text-kaki">※</span><span class="text-kaki">次回への教訓・メモ</span>`, inn.nextMemo));
+      if (inn.nextMemo) memos.push(memo(`<span class="text-kaki">▸</span><span class="text-kaki">次回への教訓・メモ</span>`, inn.nextMemo));
       const memosHtml = memos.length
         ? `<div class="mt-4">${memos.join("")}</div>`
         : `<p class="mt-5 text-sm text-[#6B675D] leading-relaxed">${isRecorded ? "メモはまだありません。" : (upcoming ? "宿泊予定です。泊まったあとに感想を記録できます。" : "まだ感想が記録されていません。")}</p>`;
@@ -2070,6 +2202,7 @@
     // --- 10. Event Binding ---
     function bindAllEvents() {
       buildFormControls();
+      bindRakutenSuggest();
 
       // Header & Modals
       $("authStatusBtn").addEventListener("click", openDataModal);
