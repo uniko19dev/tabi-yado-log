@@ -120,6 +120,8 @@
     /* Filter / status / year tabs */
     .filter-tab { padding: .5rem .75rem; border-radius: .75rem; font-size: .8125rem; font-weight: 700; color: #585C59; transition: background-color .15s, color .15s; }
     .filter-tab.active { background: #85673A; color: #fff; }
+    .filter-tab .repeat-mark { color: #C0392B; font-size: .85em; margin-right: .25em; }
+    .filter-tab.active .repeat-mark { color: #F6DFB6; }
     .year-tab { padding: .5rem .85rem; border-radius: .75rem; font-size: .8125rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; border: 1px solid #DFD8C8; background: #FBF9F5; color: #3E423F; }
     .year-tab.active { background: #1E3A2F; border-color: #1E3A2F; color: #fff; }
 
@@ -245,7 +247,7 @@
             予定<span class="sr-only">・記録待ち（<span class="count-pending">0</span>件）</span>
           </button>
           <button type="button" data-filter="repeat" class="filter-tab">
-            再訪<span class="sr-only">（ぜひまた行きたい <span class="count-repeat">0</span>件）</span>
+            <span class="repeat-mark" aria-hidden="true">✦</span>再訪<span class="sr-only">（ぜひまた行きたい <span class="count-repeat">0</span>件）</span>
           </button>
         </div>
       </div>
@@ -329,7 +331,7 @@
             <div>
               <label class="block text-xs font-bold text-forest mb-1">宿名 <span class="text-terracotta">*</span></label>
               <div class="relative">
-                <input id="inputName" type="text" required autocomplete="off" placeholder="例：霧島温泉 夫婦露天風呂の宿 天テラス"
+                <input id="inputName" type="text" required autocomplete="off" placeholder="例：霧島雲海の森 銘水の宿 霧の里"
                   class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-forest" />
                 <div id="rakutenSuggest" class="hidden absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-borderWarm rounded-xl shadow-lg max-h-72 overflow-y-auto overscroll-contain"></div>
               </div>
@@ -343,7 +345,7 @@
               </div>
               <div class="min-w-0">
                 <label class="block text-xs font-bold text-forest mb-1">エリア・住所</label>
-                <input id="inputArea" type="text" placeholder="例：鹿児島県霧島市"
+                <input id="inputArea" type="text" placeholder="例：鹿児島県霧島市牧園町"
                   class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
               </div>
             </div>
@@ -359,7 +361,7 @@
               <div id="roomBathChips" class="flex flex-wrap gap-1.5 mb-2.5">
                 <!-- Populated by JS -->
               </div>
-              <input id="inputRoomNote" type="text" placeholder="補足（任意）例：水風呂あり、メゾネット棟"
+              <input id="inputRoomNote" type="text" placeholder="補足（任意）例：露天風呂付き、山側の角部屋"
                 class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
             </div>
 
@@ -414,23 +416,31 @@
             <div id="tagSelector" class="flex flex-wrap gap-2">
               <!-- Populated by JS -->
             </div>
+            <div class="flex items-center gap-2 mt-3">
+              <input id="customTagInput" type="text" maxlength="20" autocomplete="off" enterkeyhint="done"
+                placeholder="その他の良かった点を自由に入力"
+                class="min-w-0 flex-1 bg-cream/60 border border-borderWarm rounded-xl px-3 py-2 text-base focus:outline-none focus:border-forest" />
+              <button id="customTagAddBtn" type="button"
+                class="shrink-0 px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-bold active:scale-95 transition">追加</button>
+            </div>
+            <p class="text-[11px] text-[#6B675D] mt-1.5">追加した項目は保存すると、次回から選べるようになります。</p>
           </div>
 
           <!-- 5. Short Text Memos -->
           <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
             <div>
               <label class="flex items-center text-xs font-bold text-forest mb-1"><span class="text-gold mr-1">✦</span>一番良かったハイライト</label>
-              <textarea id="inputHighlight" rows="2" placeholder="例：部屋の半露天風呂からの景色、地獄蒸し朝食が最高だった"
+              <textarea id="inputHighlight" rows="2" placeholder="例：朝の雲海を眺めながら入った露天風呂が最高だった"
                 class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
             </div>
             <div>
               <label class="block text-xs font-bold text-forest mb-1"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-2.2 6.2a4 4 0 0 1-3.8 2.8h-4a4 4 0 0 1-3.8-2.8L4 7Z"/><path d="M5.2 10.5h13.6"/><path d="M12 16v4"/><path d="M8.5 20h7"/></svg>お風呂・食事・お酒のメモ</span></label>
-              <textarea id="inputFoodBath" rows="2" placeholder="例：源泉の温度がちょうど良い、BBQのボリューム満点、地酒が美味しかった"
+              <textarea id="inputFoodBath" rows="2" placeholder="例：湯上がりの名水がおいしい、黒豚料理のボリューム満点、霧島の地酒が合った"
                 class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
             </div>
             <div>
               <label class="block text-xs font-bold text-forest mb-1"><span class="text-kaki mr-1">▸</span>気になった点・次回への教訓</label>
-              <textarea id="inputNextMemo" rows="2" placeholder="例：冬はテラスが寒いのでサウナポンチョ必須、お湯張りは到着直後に始める"
+              <textarea id="inputNextMemo" rows="2" placeholder="例：雲海は早朝に出やすいので、羽織れる上着を持って早起きする"
                 class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
             </div>
           </div>
@@ -593,14 +603,6 @@
         </button>
       </div>
 
-      <!-- Re-seed Kyushu 3 Inns -->
-      <div class="pt-3 border-t border-borderWarm flex items-center justify-between">
-        <span class="text-[11px] text-gray-500">九州旅行の初期3宿を再追加</span>
-        <button id="reseedPresetsBtn" type="button"
-          class="py-1.5 px-3 rounded-lg bg-cream border border-borderWarm text-forest text-xs font-bold">
-          3宿を追加する
-        </button>
-      </div>
     </div>
   </div>
 
@@ -659,7 +661,6 @@
     const SCHEMA_VERSION = 2;
     const CACHE_PREFIX = "tabi_yado_log_v2:";
     const LOCAL_ONLY_KEY = CACHE_PREFIX + "local";
-    const SEEDED_FLAG = "tabi_yado_log_seeded_v2";
     const LAST_UID_KEY = "tabi_yado_log_last_uid_v2";
     const LAST_BACKUP_KEY = "tabi_yado_log_last_backup_v2";
     const BACKUP_REMIND_DAYS = 30;
@@ -821,6 +822,7 @@
     // 和モチーフの単色アイコン（文字色と同化・線幅1.5px）。iOSでカラー絵文字化しない。
     const ICONS = {
       onsen: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c-1 1.5-1 3 0 4.5s1 3 0 4.5"/><path d="M12 2c-1 1.5-1 3 0 4.5s1 3 0 4.5"/><path d="M16 3c-1 1.5-1 3 0 4.5s1 3 0 4.5"/><path d="M4 15.5c2.5-1.5 13.5-1.5 16 0"/><path d="M3 18.5c3 2.5 15 2.5 18 0"/></svg>`,
+      bath: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18v2.5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12Z"/><path d="M6 12V6.5A2.5 2.5 0 0 1 8.5 4 2.5 2.5 0 0 1 11 6.2"/><path d="M7 19.5 6 21.5"/><path d="M17 19.5l1 2"/></svg>`,
       sake: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-2.2 6.2a4 4 0 0 1-3.8 2.8h-4a4 4 0 0 1-3.8-2.8L4 7Z"/><path d="M5.2 10.5h13.6"/><path d="M12 16v4"/><path d="M8.5 20h7"/></svg>`,
       shoji: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/></svg>`,
       fan: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19 3.5 10.5a12 12 0 0 1 17 0L12 19Z"/><path d="M12 19V7"/><path d="M12 19 7.5 8.2"/><path d="M12 19l4.5-10.8"/></svg>`,
@@ -837,7 +839,7 @@
 
     const STAR_CATEGORIES = [
       { key: "ratingOverall", label: "総合満足度", icon: ICONS.star },
-      { key: "ratingOnsen",   label: "温泉・お風呂・サウナ", icon: ICONS.onsen },
+      { key: "ratingOnsen",   label: "お風呂・サウナ", icon: ICONS.bath },
       { key: "ratingFood",    label: "食事・お酒", icon: ICONS.sake },
       { key: "ratingRoom",    label: "客室・設備", icon: ICONS.shoji },
       { key: "ratingService", label: "接客・コスパ", icon: ICONS.fan }
@@ -855,71 +857,6 @@
       "コスパが良い"
     ];
 
-    const PRESET_KYUSHU_INNS = [
-      {
-        id: "preset_20261210_kirinosato",
-        stayDate: "2026-12-10",
-        name: "霧島雲海の森 銘水の宿 霧の里",
-        area: "鹿児島県霧島市牧園町万膳626",
-        roomType: "",
-        mapUrl: "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJe7j0VfAFPzUR9HVPFUWJFCU",
-        status: "pending",
-        ratingOverall: 0,
-        ratingOnsen: 0,
-        ratingFood: 0,
-        ratingRoom: 0,
-        ratingService: 0,
-        repeatIntent: "",
-        tags: [],
-        highlight: "",
-        foodBathMemo: "",
-        nextMemo: "",
-        createdAt: 1733788800000,
-        updatedAt: 1733788800000
-      },
-      {
-        id: "preset_20261211_amaterasu",
-        stayDate: "2026-12-11",
-        name: "霧島温泉 夫婦露天風呂の宿 天テラス",
-        area: "鹿児島県霧島市牧園町高千穂3761",
-        roomType: "",
-        mapUrl: "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJ04IQ8gsbPzURusQedpJEGSI",
-        status: "pending",
-        ratingOverall: 0,
-        ratingOnsen: 0,
-        ratingFood: 0,
-        ratingRoom: 0,
-        ratingService: 0,
-        repeatIntent: "",
-        tags: [],
-        highlight: "",
-        foodBathMemo: "",
-        nextMemo: "",
-        createdAt: 1733875200000,
-        updatedAt: 1733875200000
-      },
-      {
-        id: "preset_20261212_waita",
-        stayDate: "2026-12-12",
-        name: "グランピングスパ・わいた",
-        area: "熊本県阿蘇郡小国町西里3069-1",
-        roomType: "半露天・サウナ付",
-        mapUrl: "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJIcN0XLs3QTURboYywbQQpxI",
-        status: "pending",
-        ratingOverall: 0,
-        ratingOnsen: 0,
-        ratingFood: 0,
-        ratingRoom: 0,
-        ratingService: 0,
-        repeatIntent: "",
-        tags: [],
-        highlight: "",
-        foodBathMemo: "",
-        nextMemo: "",
-        createdAt: 1733961600000,
-        updatedAt: 1733961600000
-      }
-    ];
 
     // --- 2. Application State ---
     let fb = null;                 // Firebase handles (set after the SDK has loaded)
@@ -1509,22 +1446,29 @@
         });
       });
 
-      // Good Tags
+      // Good Tags (preset + the ones you typed in before; they are remembered through your saved inns)
       const tagContainer = document.getElementById("tagSelector");
-      tagContainer.innerHTML = GOOD_TAGS.map(tag => `
-        <button type="button" data-tag="${escapeHtml(tag)}"
-          class="tag-btn px-3 py-2 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 transition active:scale-95">
-          ${escapeHtml(tag)}
-        </button>
-      `).join("");
-
-      tagContainer.querySelectorAll(".tag-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const t = btn.dataset.tag;
-          if (formTags.has(t)) formTags.delete(t);
-          else formTags.add(t);
-          syncTagsAndRepeatUI();
-        });
+      tagContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tag-btn");
+        if (!btn) return;
+        const t = btn.dataset.tag;
+        if (formTags.has(t)) formTags.delete(t);
+        else formTags.add(t);
+        markDirty();
+        syncTagsAndRepeatUI();
+      });
+      const addCustomTag = () => {
+        const input = document.getElementById("customTagInput");
+        const t = input.value.replace(/\s+/g, " ").trim().slice(0, 20);
+        if (!t) return;
+        formTags.add(t);
+        input.value = "";
+        markDirty();
+        renderTagChips();
+      };
+      document.getElementById("customTagAddBtn").addEventListener("click", addCustomTag);
+      document.getElementById("customTagInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addCustomTag(); }
       });
 
       // Repeat Buttons
@@ -1588,6 +1532,30 @@
       });
     }
 
+
+    // Chips = built-in list + every tag you ever typed (taken from saved inns, so it syncs across devices)
+    function allTagChoices() {
+      const count = new Map();
+      for (const inn of liveInns()) {
+        for (const t of (Array.isArray(inn.tags) ? inn.tags : [])) {
+          if (typeof t === "string" && t && !GOOD_TAGS.includes(t)) count.set(t, (count.get(t) || 0) + 1);
+        }
+      }
+      const extra = Array.from(count.entries()).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      for (const t of formTags) if (!GOOD_TAGS.includes(t) && !extra.includes(t)) extra.push(t);
+      return GOOD_TAGS.concat(extra);
+    }
+
+    function renderTagChips() {
+      const c = document.getElementById("tagSelector");
+      c.innerHTML = allTagChoices().map(tag => `
+        <button type="button" data-tag="${escapeHtml(tag)}"
+          class="tag-btn px-3 py-2 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 transition active:scale-95">
+          ${escapeHtml(tag)}
+        </button>
+      `).join("");
+      syncTagsAndRepeatUI();
+    }
 
     function markDirty() {
       formDirty = true;
@@ -1656,7 +1624,7 @@
 
       syncRoomChipHighlight();
       syncStarRatingsUI();
-      syncTagsAndRepeatUI();
+      renderTagChips();
       formDirty = false;
 
       clearTimeout(formCloseTimer);
@@ -1784,7 +1752,7 @@
 
       if (isRecordedInn(inn)) {
         const starStr = (n) => (n > 0 ? `★${n}` : "-");
-        lines.push(`⭐ 総合満足度：${starStr(inn.ratingOverall)}（温泉/サウナ:${starStr(inn.ratingOnsen)}・食事/酒:${starStr(inn.ratingFood)}・客室:${starStr(inn.ratingRoom)}・接客/コスパ:${starStr(inn.ratingService)}）`);
+        lines.push(`⭐ 総合満足度：${starStr(inn.ratingOverall)}（お風呂/サウナ:${starStr(inn.ratingOnsen)}・食事/酒:${starStr(inn.ratingFood)}・客室:${starStr(inn.ratingRoom)}・接客/コスパ:${starStr(inn.ratingService)}）`);
         if (inn.repeatIntent) lines.push(`💖 リピート意向：${inn.repeatIntent}`);
         if (inn.tags && inn.tags.length > 0) lines.push(`🏷️ ポイント：${inn.tags.join(" / ")}`);
         if (inn.highlight) lines.push(`✨ ハイライト：${inn.highlight}`);
@@ -2052,7 +2020,7 @@
       const ratingsHtml = isRecorded
         ? `<div class="grid grid-cols-5 gap-1 text-center py-3 mt-4 border-y border-borderWarm">
              ${rate("総合", ICONS.star, inn.ratingOverall, true)}
-             ${rate("温泉", ICONS.onsen, inn.ratingOnsen)}
+             ${rate("お風呂", ICONS.bath, inn.ratingOnsen)}
              ${rate("食事", ICONS.sake, inn.ratingFood)}
              ${rate("客室", ICONS.shoji, inn.ratingRoom)}
              ${rate("接客", ICONS.fan, inn.ratingService)}
@@ -2116,7 +2084,7 @@
     }
 
 
-    // --- 9. Export / Import / Re-seed Handlers ---
+    // --- 9. Export / Import Handlers ---
     function exportJsonString() {
       return JSON.stringify(liveInns(), null, 2);
     }
@@ -2234,23 +2202,6 @@
       renderDashboard();
       $("importJsonInput").value = "";
       showToast(`${importedCount}件のお宿データを取り込みました`);
-    }
-
-    function handleReseedPresets() {
-      const now = Date.now();
-      let added = 0;
-      for (const preset of PRESET_KYUSHU_INNS) {
-        const exists = liveInns().some(i => i.id === preset.id || i.name === preset.name);
-        if (!exists) {
-          const rec = { ...preset, deleted: false, schemaVersion: SCHEMA_VERSION, updatedAt: now };
-          upsertLocal(rec);
-          cloudWrite(preset.id, rec);
-          added++;
-        }
-      }
-      saveLocalCache(allInns);
-      renderDashboard();
-      showToast(added > 0 ? `九州旅行の${added}宿を追加しました` : "3宿ともすでに入っています");
     }
 
     // --- 10. Event Binding ---
@@ -2378,7 +2329,6 @@
       $("exportCopyBtn").addEventListener("click", handleExportCopy);
       $("exportFileBtn").addEventListener("click", handleExportFile);
       $("importJsonBtn").addEventListener("click", handleImportJson);
-      $("reseedPresetsBtn").addEventListener("click", handleReseedPresets);
     }
 
     // --- 11. Boot Sequence ---
@@ -2394,13 +2344,8 @@
         }
       } catch (e) { /* ignore */ }
 
-      // 1. Show local data instantly (seed the 3 Kyushu inns on the very first launch)
+      // 1. Show local data instantly
       let cached = loadCache(LOCAL_ONLY_KEY);
-      if (cached.length === 0 && !lsGet(SEEDED_FLAG)) {
-        cached = PRESET_KYUSHU_INNS.map(x => ({ ...x }));
-        lsSet(LOCAL_ONLY_KEY, JSON.stringify(cached));
-        lsSet(SEEDED_FLAG, "1");
-      }
       // A returning cloud user sees their last known list right away instead of a blank screen
       const lastUid = lsGet(LAST_UID_KEY);
       if (CLOUD_CONFIGURED && lastUid) {
