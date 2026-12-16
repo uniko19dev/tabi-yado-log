@@ -1,0 +1,3147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>旅の宿ログ｜お宿の備忘録</title>
+
+  <!-- iOS Home Screen (PWA) Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="旅の宿ログ" />
+  <meta name="theme-color" content="#1E3A2F" />
+
+  <!-- App icons & manifest (PNG files: iOS ignores SVG touch icons) -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <!-- Launch screen shown by iOS while the app starts (one per iPhone size) -->
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1320x2868.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1206x2622.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1290x2796.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1179x2556.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1284x2778.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1170x2532.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1125x2436.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup-1242x2688.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="startup-828x1792.jpg" />
+
+  <script>
+    // Home-screen (standalone) launch only: lets CSS show the in-app splash
+    try { if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('is-standalone'); } catch (e) {}
+  </script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#F3EFE6',      // 和紙ベージュ（ページ背景）
+            paper: '#FBF9F5',      // 生成り白（カード）
+            forest: '#1E3A2F',     // 松葉色
+            forestLight: '#2E5244',
+            terracotta: '#A63A2B', // 朱（落款印・再訪バッジ・必須印）
+            gold: '#85673A',       // 真鍮（文字用・濃いめ）
+            brass: '#B89758',      // 真鍮（線・飾り用）
+            goldLight: '#EFEAE0',
+            kaki: '#8C4A32',       // 柿渋
+            borderWarm: '#DFD8C8',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            serif: ['"Noto Serif JP"', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      background-color: #F3EFE6;
+      color: #2A2A2A;
+      font-family: 'Noto Sans JP', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(6.5rem + var(--safe-bottom));
+    }
+
+    .header-safe {
+      padding-top: calc(2.75rem + var(--safe-top));
+    }
+
+    .footer-safe {
+      padding-bottom: calc(0.875rem + var(--safe-bottom));
+    }
+
+    .fab-safe {
+      bottom: calc(1.25rem + var(--safe-bottom));
+    }
+
+    /* Prevent iOS Safari auto-zoom on focus (must be >= 16px) */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .modal-sheet {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Freeze the page behind an open modal (iOS lets the background scroll otherwise) */
+    html.modal-open, html.modal-open body {
+      overflow: hidden;
+    }
+
+    /* Detail sheet: gentle slide-up */
+    @keyframes sheetUp { from { transform: translateY(28px); opacity: .6; } to { transform: none; opacity: 1; } }
+    .sheet-in { animation: sheetUp .22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Filter / status / year tabs */
+    .filter-tab { padding: .5rem .75rem; border-radius: .75rem; font-size: .8125rem; font-weight: 700; color: #585C59; transition: background-color .15s, color .15s; }
+    .filter-tab.active { background: #85673A; color: #fff; }
+    .filter-tab .repeat-mark { color: #C0392B; font-size: .85em; margin-right: .25em; }
+    .filter-tab.active .repeat-mark { color: #F6DFB6; }
+    .section-tab { flex: 1; min-height: 38px; border-radius: .6rem; font-size: .8125rem; font-weight: 700; color: #4A4A45; transition: background-color .15s, color .15s; }
+    .section-tab.active { background: #1E3A2F; color: #FBF9F5; }
+    .section-tab .wish-mark { color: #B3382B; margin-right: .25em; }
+    .section-tab.active .wish-mark { color: #F6DFB6; }
+    .section-tab .section-count { margin-left: .3em; font-size: .6875rem; font-weight: 700; opacity: .85; }
+    .year-tab { padding: .5rem .85rem; border-radius: .75rem; font-size: .8125rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; border: 1px solid #DFD8C8; background: #FBF9F5; color: #3E423F; }
+    .year-tab.active { background: #1E3A2F; border-color: #1E3A2F; color: #fff; }
+
+    /* iOS date inputs ignore width and push past the card: pin them inside */
+    input[type="date"] {
+      -webkit-appearance: none; appearance: none;
+      display: block; width: 100%; min-width: 0; max-width: 100%;
+      min-height: 2.9rem; text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
+    /* Input form: slimmer fields */
+    #innForm input.w-full { padding-top: .5rem; padding-bottom: .5rem; }
+    #innForm input::placeholder { font-size: 13px; }
+    #innForm input[type="date"] { min-height: 2.5rem; }
+
+    /* No double-tap zoom delay on controls */
+    button, a, select, summary {
+      touch-action: manipulation;
+    }
+    /* ---- In-app splash (home-screen launch only; same art as the iOS launch image) ---- */
+    #appSplash { display: none; }
+    html.is-standalone #appSplash {
+      display: block; position: fixed; inset: 0; z-index: 99999;
+      background: #19362A url("startup-1179x2556.jpg") center / cover no-repeat;
+      opacity: 1; transition: opacity .45s ease;
+    }
+    html.is-standalone #appSplash.is-leaving { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body class="min-h-[100dvh] antialiased">
+
+  <!-- Launch splash (only shown when opened from the home screen) -->
+  <div id="appSplash" aria-hidden="true"></div>
+  <script>
+    (function () {
+      var el = document.getElementById('appSplash');
+      if (!el || !document.documentElement.classList.contains('is-standalone')) return;
+      var done = false, started = Date.now();
+      function leave() {
+        if (done) return; done = true;
+        el.classList.add('is-leaving');
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600);
+      }
+      el.addEventListener('click', leave);
+      function schedule() { setTimeout(leave, Math.max(0, 1300 - (Date.now() - started))); }
+      if (document.readyState === 'complete') schedule(); else window.addEventListener('load', schedule);
+      setTimeout(leave, 4000); // safety: never block the app
+    })();
+  </script>
+
+  <!-- Keeps scrolling content from showing under the iOS status bar / notch -->
+  <div class="fixed top-0 inset-x-0 z-40 bg-forest pointer-events-none" style="height: var(--safe-top);"></div>
+
+  <!-- ==================== HEADER (暖簾・真鍮二重線) ==================== -->
+  <header class="bg-forest text-[#F7F4EC] relative overflow-hidden border-b-4 border-double border-brass header-safe">
+    <!-- very faint watermark: 「宿ログ」 or the selected year -->
+    <div id="headerWatermark" aria-hidden="true"
+      class="pointer-events-none select-none font-serif font-bold text-[124px] leading-none text-white/[0.035] absolute -right-3 -bottom-4 tracking-tighter whitespace-nowrap">宿ログ</div>
+
+    <div class="max-w-lg mx-auto px-5 pb-6 relative z-10">
+      <div class="flex items-start justify-between gap-3 mb-6">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <!-- 落款印 -->
+          <img id="headerSeal" alt="宿" width="48" height="48" class="w-12 h-12 shrink-0 select-none" draggable="false" src="data:image/png;base64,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" />
+          <div class="min-w-0">
+            <div class="text-[11px] tracking-[0.25em] text-[#D3C096] font-medium mb-0.5">お宿の備忘録</div>
+            <h1 class="font-serif text-[26px] font-bold tracking-[0.08em] text-[#FBF8F1] leading-tight">旅の宿ログ</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-0.5 shrink-0">
+          <button id="authStatusBtn" type="button" title=""
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white/[0.07] border border-white/15 text-[11px] text-[#DCE6E1] active:scale-95 transition max-w-[8.5rem]">
+            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0"></span>
+            <span id="syncTitle" class="truncate">準備中…</span>
+            <span id="syncSubtitle" class="sr-only"></span>
+            <span id="authActionLabel" class="hidden"></span>
+          </button>
+          <button id="openDataModalBtn" type="button" aria-label="管理・設定"
+            class="w-9 h-9 inline-flex items-center justify-center rounded bg-white/[0.07] border border-white/15 text-[#F7F4EC] hover:bg-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 stats, thin dividers; follows the selected year -->
+      <div class="pt-4 border-t border-brass/35 grid grid-cols-3 divide-x divide-white/15">
+        <div class="pr-3 min-w-0">
+          <div id="statYearLabel" class="text-[11px] tracking-wider text-[#B6C4BD] mb-1 truncate">累計宿泊</div>
+          <div class="font-serif text-[22px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
+            <span id="statRecordedCount">0</span><span class="font-sans text-[11px] font-normal text-[#B6C4BD] ml-1">軒</span>
+          </div>
+        </div>
+        <div class="px-4 min-w-0">
+          <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1.5">平均満足度</div>
+          <div class="font-serif text-[22px] font-semibold text-[#E5C687] leading-none tabular-nums">
+            <span class="text-sm mr-0.5">★</span><span id="statAvgRating">-</span>
+          </div>
+        </div>
+        <div class="pl-4 min-w-0">
+          <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1.5">また行きたい</div>
+          <div class="font-serif text-[22px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
+            <span id="statRepeatCount">0</span><span class="font-sans text-[11px] font-normal text-[#B6C4BD] ml-1">軒</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== STICKY: YEAR / STATUS, SEARCH & SORT ==================== -->
+  <div class="sticky z-30 bg-cream/95 backdrop-blur-md border-b border-borderWarm px-4 pt-3 pb-2.5" style="top: var(--safe-top);">
+    <div class="max-w-lg mx-auto space-y-2.5">
+      <!-- 宿ログ / 行きたい / 友達から -->
+      <div id="sectionTabs" class="flex bg-[#EAE3D3] rounded-xl p-1 gap-0.5" role="group" aria-label="表示の切り替え">
+        <button type="button" data-section="stay" class="section-tab active" aria-pressed="true">宿ログ</button>
+        <button type="button" data-section="wish" class="section-tab" aria-pressed="false"><span class="wish-mark" aria-hidden="true">✦</span>行きたい<span id="wishCount" class="section-count"></span></button>
+        <button type="button" data-section="friend" class="section-tab" aria-pressed="false">友達から<span id="friendCount" class="section-count"></span></button>
+      </div>
+      <div id="stayControls" class="flex items-center gap-2">
+        <!-- Year tabs (built from the stay dates) -->
+        <div id="yearTabs" class="hidden flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <!-- Status: 全件 / 予定 / 再訪 -->
+        <div id="filterTabs" class="ml-auto shrink-0 flex items-center">
+          <button type="button" data-filter="all" class="filter-tab active">
+            全件<span class="sr-only">（<span class="count-all">0</span>件）</span>
+          </button>
+          <button type="button" data-filter="pending" class="filter-tab hidden">
+            予定<span class="sr-only">・記録待ち（<span class="count-pending">0</span>件）</span>
+          </button>
+          <button type="button" data-filter="repeat" class="filter-tab">
+            <span class="repeat-mark" aria-hidden="true">✦</span>再訪<span class="sr-only">（ぜひまた行きたい <span class="count-repeat">0</span>件）</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B675D] pointer-events-none"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <input id="searchInput" type="search" placeholder="宿名・エリア・感想で検索"
+            class="w-full bg-paper border border-borderWarm rounded-xl pl-10 pr-9 py-2.5 text-base placeholder:text-sm placeholder:text-[#6B675D] focus:outline-none focus:border-forest transition" />
+          <button id="clearSearchBtn" type="button" aria-label="検索をクリア"
+            class="hidden flex absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center text-[#6B675D]"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div id="sortWrap" class="relative shrink-0 w-[5.25rem] h-[2.6rem] bg-paper border border-borderWarm rounded-xl">
+          <span class="absolute inset-0 flex items-center justify-center gap-1 text-[11.5px] font-medium text-[#585C59] pointer-events-none">
+            <span id="sortLabel">新しい順</span>
+            <svg class="w-3 h-3 text-[#6B675D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+          <!-- the real control is invisible on top (16px so iOS never zooms in) -->
+          <select id="sortSelect" aria-label="並び替え" class="absolute inset-0 w-full h-full opacity-0 text-base cursor-pointer">
+            <option value="dateDesc">新しい順</option>
+            <option value="dateAsc">古い順</option>
+            <option value="ratingDesc">総合★順</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN INN LIST ==================== -->
+  <main class="max-w-lg mx-auto px-4 pt-5">
+    <div id="emptyState" class="hidden py-14 text-center bg-white rounded-2xl border border-borderWarm p-6 mt-2">
+      <div class="text-2xl mb-2 text-brass">✦</div>
+      <p id="emptyTitle" class="font-serif font-bold text-forest text-base mb-1">該当するお宿がありません</p>
+      <p id="emptyText" class="text-xs text-gray-500 mb-4">条件を変えるか、右下のボタンから新しいお宿を追加してください。</p>
+      <button type="button" id="resetFilterBtn" class="text-xs font-bold text-terracotta underline py-1 px-3">
+        フィルターをリセット
+      </button>
+    </div>
+
+    <div id="innList" class="space-y-4"></div>
+  </main>
+
+  <!-- ==================== FLOATING ADD BUTTON ==================== -->
+  <div id="fabWrap" class="fixed inset-x-0 fab-safe px-4 z-30 pointer-events-none">
+    <div class="max-w-lg mx-auto flex justify-end">
+      <button id="openAddModalBtn" type="button"
+        class="pointer-events-auto flex items-center gap-2 bg-forest hover:bg-forestLight active:scale-95 transition text-white font-bold text-sm px-5 py-3.5 rounded-2xl shadow-lg shadow-black/25">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span id="fabLabel">宿を追加</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== RECORD / EDIT MODAL (No Backdrop Close) ==================== -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-label="宿泊記録の入力">
+    <!-- Backdrop: intentionally does NOT close modal on tap to prevent accidental loss of text -->
+    <div class="fixed inset-0 bg-black/55 backdrop-blur-[2px]"></div>
+
+    <div class="fixed inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center pointer-events-none">
+      <div id="modalSheet" style="max-height: 90vh; max-height: calc(100dvh - var(--safe-top) - 0.5rem);"
+        class="modal-sheet pointer-events-auto bg-cream w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col translate-y-full sm:translate-y-0">
+
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-5 py-4 bg-white border-b border-borderWarm rounded-t-3xl shrink-0">
+          <div>
+            <span id="modalSubtitle" class="text-[11px] font-bold text-terracotta block">STAY RECORD</span>
+            <h2 id="modalTitle" class="font-serif text-lg font-bold text-forest">宿泊記録を入力</h2>
+          </div>
+          <button id="closeModalBtn" type="button"
+            class="px-3 py-2 rounded-xl bg-cream text-gray-700 hover:bg-borderWarm text-xs font-bold">
+            キャンセル
+          </button>
+        </div>
+
+        <!-- Scrollable Form Body -->
+        <form id="innForm" class="overflow-y-auto overscroll-contain px-5 py-4 space-y-5 flex-1">
+          <input type="hidden" id="editInnId" />
+
+          <!-- 1. Basic Info & Room Type (No Price Field) -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1">宿名 <span class="text-terracotta">*</span></label>
+              <div class="relative">
+                <input id="inputName" type="text" required autocomplete="off" placeholder="例：霧島雲海の森 銘水の宿 霧の里"
+                  class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-forest" />
+                <div id="rakutenSuggest" class="hidden absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-borderWarm rounded-xl shadow-lg max-h-72 overflow-y-auto overscroll-contain"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="min-w-0">
+                <label class="block text-xs font-bold text-forest mb-1">宿泊日 <span class="text-terracotta">*</span></label>
+                <input id="inputDate" type="date" required
+                  class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+              </div>
+              <div class="min-w-0">
+                <label class="block text-xs font-bold text-forest mb-1">エリア・住所</label>
+                <input id="inputArea" type="text" placeholder="例：鹿児島県霧島市牧園町"
+                  class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+              </div>
+            </div>
+
+            <!-- Room Type: style (pick one) + bath/sauna (pick any) + free note -->
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1.5">部屋タイプ</label>
+              <div class="text-[11px] text-gray-500 mb-1">客室スタイル（ひとつ選ぶ）</div>
+              <div id="roomStyleChips" class="flex flex-wrap gap-1.5 mb-2.5">
+                <!-- Populated by JS -->
+              </div>
+              <div class="text-[11px] text-gray-500 mb-1">お風呂・サウナ（いくつでもOK）</div>
+              <div id="roomBathChips" class="flex flex-wrap gap-1.5 mb-2.5">
+                <!-- Populated by JS -->
+              </div>
+              <input id="inputRoomNote" type="text" placeholder="補足（任意）例：露天風呂付き、山側の角部屋"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+            </div>
+
+            <!-- Rough price band (optional, per person per night) -->
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1.5">予算目安・1人1泊 <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+              <div id="priceChips" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <!-- Google Maps: auto link from name + area; manual URL tucked away -->
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <a id="mapTestLink" href="#" target="_blank" rel="noopener noreferrer"
+                  class="text-xs font-bold text-forest underline py-1.5">地図で場所を確認する ↗</a>
+              </div>
+              <p class="text-[11px] text-gray-500 mt-0.5">地図のリンクは「宿名＋エリア」から自動で作ります。</p>
+              <details id="mapDetails" class="mt-2">
+                <summary class="text-[11px] font-bold text-gray-600 cursor-pointer py-1.5">地図のURLを自分で指定する（任意）</summary>
+                <input id="inputMapUrl" type="text" placeholder="Googleマップの共有リンクをそのまま貼り付け可"
+                  class="mt-1.5 w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+              </details>
+            </div>
+          </div>
+
+          <!-- 2. 5-Category Star Ratings -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-4">
+            <div class="flex items-center justify-between border-b border-borderWarm pb-2">
+              <span class="text-xs font-bold text-forest">5項目 ★評価（タップで選択）</span>
+              <span class="text-[11px] text-gray-500">1:イマイチ 〜 5:最高</span>
+            </div>
+            <div id="starCategoriesContainer" class="space-y-3.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 3. Repeat Intention -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm">
+            <label class="block text-xs font-bold text-forest mb-2.5">リピート意向</label>
+            <div id="repeatSelector" class="grid grid-cols-3 gap-2">
+              <button type="button" data-repeat="ぜひまた行きたい"
+                class="repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95">
+                ✦ ぜひまた行きたい
+              </button>
+              <button type="button" data-repeat="機会があれば"
+                class="repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95">
+                機会があれば
+              </button>
+              <button type="button" data-repeat="1回で満足"
+                class="repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95">
+                1回で満足
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Good Points Multi-Select Chips -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm">
+            <label class="block text-xs font-bold text-forest mb-2.5">良かったポイント（複数選択OK）</label>
+            <div id="tagSelector" class="flex flex-wrap gap-2">
+              <!-- Populated by JS -->
+            </div>
+            <div class="flex items-center gap-2 mt-3">
+              <input id="customTagInput" type="text" maxlength="20" autocomplete="off" enterkeyhint="done"
+                placeholder="その他の良かった点を自由に入力"
+                class="min-w-0 flex-1 bg-cream/60 border border-borderWarm rounded-xl px-3 py-2 text-base focus:outline-none focus:border-forest" />
+              <button id="customTagAddBtn" type="button"
+                class="shrink-0 px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-bold active:scale-95 transition">追加</button>
+            </div>
+            <p class="text-[11px] text-[#6B675D] mt-1.5">追加した項目は保存すると、次回から選べるようになります。</p>
+          </div>
+
+          <!-- 5. Short Text Memos -->
+          <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
+            <div>
+              <label class="flex items-center text-xs font-bold text-forest mb-1"><span class="text-gold mr-1">✦</span>一番良かったハイライト</label>
+              <textarea id="inputHighlight" rows="2" placeholder="例：朝の雲海を眺めながら入った露天風呂が最高だった"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1"><span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-2.2 6.2a4 4 0 0 1-3.8 2.8h-4a4 4 0 0 1-3.8-2.8L4 7Z"/><path d="M5.2 10.5h13.6"/><path d="M12 16v4"/><path d="M8.5 20h7"/></svg>お風呂・食事・お酒のメモ</span></label>
+              <textarea id="inputFoodBath" rows="2" placeholder="例：湯上がりの名水がおいしい、黒豚料理のボリューム満点、霧島の地酒が合った"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1"><span class="text-kaki mr-1">▸</span>気になった点・次回への教訓</label>
+              <textarea id="inputNextMemo" rows="2" placeholder="例：雲海は早朝に出やすいので、羽織れる上着を持って早起きする"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+            </div>
+          </div>
+
+          <!-- Delete Record Button -->
+          <div id="deleteArea" class="hidden pt-1 pb-2 text-center">
+            <button id="triggerDeleteBtn" type="button" class="text-xs font-bold text-red-600 underline py-2 px-4">
+              このお宿の記録を削除する
+            </button>
+          </div>
+        </form>
+
+        <!-- Sticky Footer Save Button -->
+        <div class="px-5 pt-3 footer-safe bg-white border-t border-borderWarm shrink-0">
+          <button id="saveBtn" type="submit" form="innForm"
+            class="w-full bg-forest hover:bg-forestLight active:scale-[0.99] transition text-white font-bold text-base py-3.5 rounded-2xl shadow-md">
+            この内容で保存する
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DETAIL SHEET (tap a card) ==================== -->
+  <div id="detailModal" role="dialog" aria-modal="true" aria-label="宿の詳細" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div class="absolute inset-0" data-close-modal="detailModal"></div>
+    <div id="detailSheet" class="relative bg-paper w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col"
+      style="max-height: calc(100dvh - var(--safe-top) - 2.5rem);">
+      <div id="detailBody" class="overflow-y-auto overscroll-contain px-5 pt-5 pb-3"></div>
+      <div id="detailFooter" class="px-5 pt-3 footer-safe border-t border-[#EAE4D7] shrink-0 flex items-stretch gap-2"></div>
+    </div>
+  </div>
+
+
+  <!-- ==================== WISH LIST (行きたい宿) MODAL ==================== -->
+  <div id="wishModal" role="dialog" aria-modal="true" aria-label="行きたい宿" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div id="wishSheet" class="relative bg-cream w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col" style="max-height: calc(100dvh - var(--safe-top) - 0.5rem);">
+      <div class="flex items-center justify-between px-5 py-4 bg-white border-b border-borderWarm rounded-t-3xl shrink-0">
+        <div>
+          <span id="wishSubtitle" class="text-[11px] font-bold text-terracotta block">WISH LIST</span>
+          <h2 id="wishTitle" class="font-serif text-lg font-bold text-forest">行きたい宿を追加</h2>
+        </div>
+        <button id="wishCancelBtn" type="button" class="px-3 py-2 rounded-xl bg-cream text-gray-700 hover:bg-borderWarm text-xs font-bold">キャンセル</button>
+      </div>
+
+      <form id="wishForm" class="overflow-y-auto overscroll-contain px-5 py-4 space-y-4 flex-1">
+        <input type="hidden" id="wishEditId" />
+        <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1">宿名 <span class="text-terracotta">*</span></label>
+            <div class="relative">
+              <input id="wishName" type="text" required autocomplete="off" placeholder="例：由布院の離れの宿"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-forest" />
+              <div id="wishRakutenSuggest" class="hidden absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-borderWarm rounded-xl shadow-lg max-h-72 overflow-y-auto overscroll-contain"></div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1">エリア・住所</label>
+            <input id="wishArea" type="text" placeholder="例：大分県由布市"
+              class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+          </div>
+          <div>
+            <label class="flex items-center text-xs font-bold text-forest mb-1"><span class="text-gold mr-1">✦</span>行きたい理由メモ</label>
+            <textarea id="wishReason" rows="3" placeholder="例：星がきれいらしい。冬の澄んだ時期に行きたい"
+              class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1.5">行きたい時期 <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+            <div id="wishSeasonChips" class="grid grid-cols-5 gap-1.5"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1.5">予算目安・1人1泊 <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+            <div id="wishPriceChips" class="grid grid-cols-3 gap-2"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1">誰のおすすめ？ <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+            <input id="wishFrom" type="text" maxlength="30" autocomplete="off" placeholder="例：ゆみさん"
+              class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div id="wishConvertArea" class="hidden">
+          <button id="wishConvertBtn" type="button"
+            class="w-full min-h-[48px] rounded-xl border-2 border-forest bg-white text-forest text-sm font-bold active:scale-[0.99] transition">
+            泊まった！宿ログに記録する
+          </button>
+        </div>
+        <div id="wishDeleteArea" class="hidden pt-1 pb-2 text-center">
+          <button id="wishDeleteBtn" type="button" class="text-xs font-bold text-red-600 underline py-2 px-4">この行きたい宿を削除する</button>
+        </div>
+      </form>
+
+      <div class="px-5 pt-3 footer-safe bg-white border-t border-borderWarm shrink-0">
+        <button id="wishSaveBtn" type="submit" form="wishForm"
+          class="w-full bg-forest hover:bg-forestLight active:scale-[0.99] transition text-white font-bold text-base py-3.5 rounded-2xl shadow-md">
+          保存する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHARE (友達に送る) MODAL ==================== -->
+  <div id="shareModal" role="dialog" aria-modal="true" aria-label="友達に送る" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div class="absolute inset-0" data-close-modal="shareModal"></div>
+    <div id="shareSheet" class="relative bg-paper w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col" style="max-height: calc(100dvh - var(--safe-top) - 1rem);">
+      <div id="shareBody" class="overflow-y-auto overscroll-contain px-5 pt-5 pb-3"></div>
+      <div class="px-5 pt-3 footer-safe border-t border-[#EAE4D7] shrink-0 space-y-2">
+        <button id="shareLinkBtn" type="button"
+          class="w-full min-h-[52px] rounded-2xl bg-forest text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <span class="inline-flex" aria-hidden="true"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg></span>リンクをつくって送る
+        </button>
+        <button id="shareTextBtn" type="button"
+          class="w-full min-h-[44px] rounded-xl border border-borderWarm bg-white text-forest text-[13px] font-bold">文章だけ送る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RECEIVE (友達からのお宿) MODAL ==================== -->
+  <div id="receiveModal" role="dialog" aria-modal="true" aria-label="友達からのお宿" class="fixed inset-0 z-[55] hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div id="receiveSheet" class="relative bg-paper w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col" style="max-height: calc(100dvh - var(--safe-top) - 1rem);">
+      <div id="receiveBody" class="overflow-y-auto overscroll-contain px-5 pt-5 pb-3"></div>
+      <div class="px-5 pt-3 footer-safe border-t border-[#EAE4D7] shrink-0 space-y-2">
+        <button id="receiveWishBtn" type="button"
+          class="w-full min-h-[52px] rounded-2xl bg-forest text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <span class="text-[#F6DFB6]" aria-hidden="true">✦</span>行きたいリストに追加
+        </button>
+        <button id="receiveFriendBtn" type="button"
+          class="w-full min-h-[46px] rounded-xl border border-forest bg-white text-forest text-sm font-bold">友達の宿として保存</button>
+        <button id="receiveCloseBtn" type="button"
+          class="w-full min-h-[40px] text-[13px] font-bold text-[#585C59]">保存しないで閉じる</button>
+        <p id="receiveNote" class="hidden text-[11px] text-[#6B675D] text-center leading-relaxed pb-1">ログインしていないので、この端末にだけ保存されます。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== iOS HOME SCREEN (PWA) GUIDE MODAL ==================== -->
+  <div id="pwaModal" role="dialog" aria-modal="true" aria-label="ホーム画面に追加" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-borderWarm">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif font-bold text-lg text-forest">iPhoneのホーム画面に追加</h3>
+        <button type="button" aria-label="閉じる" data-close-modal="pwaModal" class="w-9 h-9 inline-flex items-center justify-center rounded-full bg-cream text-gray-600"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <p class="text-xs text-gray-600 leading-relaxed mb-4">
+        Safariで開いてホーム画面に追加すると、アドレスバーが消えて通常のアプリと同じようにワンタップで起動できます。
+      </p>
+      <div class="space-y-2.5 bg-cream p-3.5 rounded-2xl border border-borderWarm text-xs">
+        <div class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-forest text-white font-bold flex items-center justify-center shrink-0 text-[11px]">1</span>
+          <div>Safari画面下の<strong>共有ボタン（四角から上矢印 ↑）</strong>をタップ</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-forest text-white font-bold flex items-center justify-center shrink-0 text-[11px]">2</span>
+          <div>メニューを下にスクロールして<strong>「ホーム画面に追加」</strong>をタップ</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-gold text-white font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
+          <div>右上の<strong>「追加」</strong>を押すとアイコンが配置されます</div>
+        </div>
+      </div>
+      <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">
+        ※ <strong>大事な注意：</strong>Safariとホーム画面のアプリは、保存場所が別々です。ホーム画面に追加したら、<strong>そのアプリを開いて</strong>右上の「調整」ボタン（横線とつまみのマーク）からログインしてください。ログインすれば、どこで開いても同じ記録が見られます。
+      </p>
+      <button type="button" aria-label="閉じる" data-close-modal="pwaModal"
+        class="mt-4 w-full py-3 rounded-xl bg-forest text-white text-xs font-bold">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== DATA MANAGEMENT (BACKUP / IMPORT / CLOUD) MODAL ==================== -->
+  <div id="dataModal" role="dialog" aria-modal="true" aria-label="データ管理" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-borderWarm max-h-[90dvh] overflow-y-auto overscroll-contain">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif font-bold text-lg text-forest">データ管理・共有取り込み</h3>
+        <button type="button" aria-label="閉じる" data-close-modal="dataModal" class="w-9 h-9 inline-flex items-center justify-center rounded-full bg-cream text-gray-600"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+
+      <!-- Account / Cloud Sync Section -->
+      <div class="bg-cream p-3.5 rounded-2xl border border-borderWarm mb-4">
+        <div class="text-xs font-bold text-forest mb-1.5">クラウド同期（アカウント）</div>
+        <p id="syncDetailText" class="text-[11px] font-bold text-forest mb-2 leading-relaxed"></p>
+
+        <!-- Shown when no Firebase settings are embedded -->
+        <div id="authNotConfigured" class="hidden">
+          <p class="text-xs text-gray-600 leading-relaxed">クラウドの設定がまだ入っていないため、記録は<strong>この端末（このブラウザ）の中だけ</strong>に保存されています。下のバックアップを定期的に取ってください。</p>
+        </div>
+
+        <!-- Logged out -->
+        <div id="authLoggedOut" class="hidden">
+          <p class="text-xs text-gray-600 mb-3 leading-relaxed">メールアドレスとパスワードでログインすると、iPhoneでもPCでも同じ記録が見られます。</p>
+          <form id="authForm" class="space-y-2" novalidate>
+            <input id="authEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"
+              placeholder="メールアドレス"
+              class="w-full bg-white border border-borderWarm rounded-xl px-3 py-2.5 focus:outline-none focus:border-forest" />
+            <input id="authPassword" type="password" autocomplete="current-password"
+              placeholder="パスワード（6文字以上）"
+              class="w-full bg-white border border-borderWarm rounded-xl px-3 py-2.5 focus:outline-none focus:border-forest" />
+            <div class="grid grid-cols-2 gap-2">
+              <button id="emailLoginBtn" type="submit"
+                class="py-2.5 px-3 rounded-xl bg-forest text-white text-xs font-bold disabled:opacity-50">
+                ログイン
+              </button>
+              <button id="emailSignUpBtn" type="button"
+                class="py-2.5 px-3 rounded-xl bg-white border border-forest text-forest text-xs font-bold disabled:opacity-50">
+                はじめての方は新規登録
+              </button>
+            </div>
+          </form>
+          <button id="resetPasswordBtn" type="button" class="mt-2 text-[11px] text-gray-500 underline py-1">パスワードを忘れたとき</button>
+
+          <div id="googleSection" class="hidden mt-3 pt-3 border-t border-borderWarm">
+            <button id="googleSignInBtn" type="button"
+              class="w-full py-2.5 px-3 rounded-xl bg-white border border-borderWarm text-gray-700 text-xs font-bold">
+              Googleでログイン
+            </button>
+            <p class="text-[11px] text-gray-500 mt-1.5 leading-relaxed">※iPhoneのホーム画面アプリでは動かないことがあります。その場合はメールとパスワードをお使いください。</p>
+          </div>
+        </div>
+
+        <!-- Logged in -->
+        <div id="authLoggedIn" class="hidden">
+          <p id="dataModalAccountText" class="text-xs text-gray-600 mb-3 break-all"></p>
+          <button id="signOutBtn" type="button"
+            class="py-2.5 px-4 rounded-xl bg-white border border-borderWarm text-gray-700 text-xs font-bold">
+            ログアウト
+          </button>
+        </div>
+      </div>
+
+      <button id="openPwaGuideBtn" type="button"
+        class="w-full mb-4 py-2.5 px-3 rounded-xl bg-white border border-borderWarm text-forest text-xs font-bold text-left">
+        iPhoneのホーム画面に追加する方法を見る
+      </button>
+
+      <!-- Name shown to friends -->
+      <div class="mb-4">
+        <label for="nickInput" class="block text-xs font-bold text-forest mb-1">友達に表示する名前</label>
+        <input id="nickInput" type="text" maxlength="20" autocomplete="off" placeholder="例：ゆみ"
+          class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+        <p class="text-[11px] text-gray-500 mt-1">宿を友達に送るとき、「◯◯さんから」と表示されます。</p>
+      </div>
+
+      <!-- JSON Export / Share -->
+      <div class="space-y-2.5 mb-4">
+        <div class="text-xs font-bold text-forest">バックアップ書き出し・同行者へ送る</div>
+        <p class="text-[11px] text-gray-500">全データをJSON形式でコピーまたはファイル保存できます。同行者へそのまま渡すこともできます。</p>
+        <p id="backupInfo" class="text-[11px] font-bold text-forest"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportCopyBtn" type="button"
+            class="py-2.5 px-3 rounded-xl bg-goldLight text-[#5C441E] border border-gold/40 text-xs font-bold">
+            JSONをコピー
+          </button>
+          <button id="exportFileBtn" type="button"
+            class="py-2.5 px-3 rounded-xl bg-goldLight text-[#5C441E] border border-gold/40 text-xs font-bold">
+            ファイル保存
+          </button>
+        </div>
+      </div>
+
+      <!-- JSON Import -->
+      <div class="space-y-2 mb-4 pt-3 border-t border-borderWarm">
+        <div class="text-xs font-bold text-forest">バックアップ・共有データの取り込み</div>
+        <p class="text-[11px] text-gray-500">送られてきたJSONテキストを貼り付けて「取り込む」を押すと、現在のリストに追加・統合されます。</p>
+        <textarea id="importJsonInput" rows="3" placeholder='[{"name":"...","stayDate":"2026-12-10",...}]'
+          class="w-full bg-cream/60 border border-borderWarm rounded-xl p-2.5 text-xs focus:outline-none focus:border-forest"></textarea>
+        <button id="importJsonBtn" type="button"
+          class="w-full py-2.5 rounded-xl bg-terracotta text-white text-xs font-bold">
+          JSONデータを取り込む
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM DELETE MODAL ==================== -->
+  <div id="confirmDeleteModal" role="alertdialog" aria-modal="true" aria-label="削除の確認" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-borderWarm text-center">
+      
+      <h3 class="font-serif font-bold text-base text-forest mb-1">この記録を削除しますか？</h3>
+      <p class="text-xs text-gray-500 mb-4">この記録の内容が、クラウドと端末内から消えます。元に戻せません。</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="cancelDeleteBtn" type="button"
+          class="py-2.5 rounded-xl border border-borderWarm text-xs font-bold text-gray-600">
+          やめる
+        </button>
+        <button id="confirmDeleteBtn" type="button"
+          class="py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">
+          削除する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-200" style="top: calc(1.5rem + var(--safe-top));">
+    <div id="toastMsg" class="bg-forest text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
+      保存しました
+    </div>
+  </div>
+
+
+  <!-- ==================== FIREBASE & APP LOGIC ==================== -->
+  <script type="module">
+
+    // =====================================================================
+    //  ★ クラウド同期（Firebase）の設定 ★
+    //  Firebaseコンソールで表示される設定値をここに入れます。
+    //  空のままでも動きます（その場合は「この端末の中だけ」に保存）。
+    //  ※この設定値は公開されても問題ない種類のものです。
+    //    データを守っているのは Firestore の「ルール」です。
+    // =====================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAkmz3Z0EvQcLQ3bsOnwdWOoSAOpqphgEA",
+      authDomain: "tabi-yado-log.firebaseapp.com",
+      projectId: "tabi-yado-log",
+      storageBucket: "tabi-yado-log.firebasestorage.app",
+      messagingSenderId: "45141161905",
+      appId: "1:45141161905:web:521ac4894889f4eaa56f90"
+    };
+    // Googleログインを使う場合だけ true にします（Firebase側の追加設定が必要）
+    const ENABLE_GOOGLE_LOGIN = false;
+
+    const CLOUD_CONFIGURED = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+    const FIREBASE_SDK_BASE = "https://www.gstatic.com/firebasejs/11.6.1/";
+
+    // --- 1. Constants ---
+    const SCHEMA_VERSION = 2;
+    const CACHE_PREFIX = "tabi_yado_log_v2:";
+    const LOCAL_ONLY_KEY = CACHE_PREFIX + "local";
+    const LAST_UID_KEY = "tabi_yado_log_last_uid_v2";
+    const LAST_BACKUP_KEY = "tabi_yado_log_last_backup_v2";
+    const BACKUP_REMIND_DAYS = 30;
+    const MODAL_IDS = ["formModal", "detailModal", "wishModal", "shareModal", "receiveModal", "pwaModal", "dataModal", "confirmDeleteModal"];
+    const PRICE_BANDS = ["〜2万円", "2〜4万円", "4万円〜"];       // per person, per night (optional)
+    const WISH_SEASONS = ["春", "夏", "秋", "冬", "いつでも"];
+    const NICK_KEY = "tabi_yado_log_nickname_v1";
+    const SHARE_PREF_KEY = "tabi_yado_log_share_pref_v1";
+    const DEFAULT_SHARE_PREF = { ratings: true, tags: true, highlight: true, food: true, map: true, price: true, date: false, next: false };
+
+
+    // Room type is stored in separate fields (roomStyle / roomBaths / roomNote).
+    // `roomType` stays as a combined display string so search, share and old backups keep working.
+    // =====================================================================
+    //  楽天トラベル 宿名の候補（任意機能）
+    //  2つの値が空のあいだは、何も通信せず、いつもどおり手入力だけで動きます。
+    //  楽天ウェブサービスで登録して取得した値を入れると、宿名を入力中に候補が出ます。
+    // =====================================================================
+    const RAKUTEN_APP_ID = "";
+    const RAKUTEN_ACCESS_KEY = "";
+    const RAKUTEN_ENDPOINT = "https://openapi.rakuten.co.jp/engine/api/Travel/KeywordHotelSearch/20260731";
+    const RAKUTEN_ENABLED = !!(RAKUTEN_APP_ID && RAKUTEN_ACCESS_KEY);
+
+    let rakutenTimer = null;
+    let rakutenSeq = 0;
+    const rakutenCache = new Map();
+
+    function jsonpRequest(url, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const cb = "__rk" + Date.now() + Math.floor(Math.random() * 10000);
+        const sc = document.createElement("script");
+        let timer;
+        const finish = (fn, v) => { clearTimeout(timer); delete window[cb]; sc.remove(); fn(v); };
+        window[cb] = (data) => finish(resolve, data);
+        sc.onerror = () => finish(reject, new Error("jsonp failed"));
+        timer = setTimeout(() => finish(reject, new Error("jsonp timeout")), timeoutMs);
+        sc.src = `${url}&callback=${cb}`;
+        document.head.appendChild(sc);
+      });
+    }
+
+    // Returns [{name, address}] or [] — never throws (any problem = no candidates, silently)
+    async function searchRakutenHotels(keyword) {
+      if (!RAKUTEN_ENABLED) return [];
+      const kw = keyword.trim();
+      if (kw.length < 2) return [];
+      if (rakutenCache.has(kw)) return rakutenCache.get(kw);
+
+      const url = `${RAKUTEN_ENDPOINT}?applicationId=${encodeURIComponent(RAKUTEN_APP_ID)}&accessKey=${encodeURIComponent(RAKUTEN_ACCESS_KEY)}` +
+        `&format=json&keyword=${encodeURIComponent(kw)}&searchField=1&hits=8&responseType=small`;
+      let data = null;
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 6000);
+        try {
+          const res = await fetch(url, { signal: ctl.signal });
+          clearTimeout(t);
+          if (!res.ok) return [];
+          data = await res.json();
+        } catch (e) {
+          clearTimeout(t);
+          // Blocked by the browser (cross-origin) -> the old-fashioned script-tag way
+          data = await jsonpRequest(url);
+        }
+      } catch (e) {
+        return [];
+      }
+
+      const out = [];
+      const hotels = data && Array.isArray(data.hotels) ? data.hotels : [];
+      for (const h of hotels) {
+        const entry = Array.isArray(h.hotel) ? h.hotel : [h];
+        const basicBlock = entry.find(x => x && x.hotelBasicInfo);
+        const b = basicBlock ? basicBlock.hotelBasicInfo : (h.hotelBasicInfo || null);
+        if (!b || !b.hotelName) continue;
+        out.push({ name: String(b.hotelName), address: `${b.address1 || ""}${b.address2 || ""}` });
+      }
+      rakutenCache.set(kw, out);
+      return out;
+    }
+
+    function hideRakutenList() {
+      ["rakutenSuggest", "wishRakutenSuggest"].forEach(id => {
+        const box = $(id);
+        if (!box) return;
+        box.classList.add("hidden");
+        box.innerHTML = "";
+      });
+    }
+
+    function bindRakutenSuggest() {
+      if (!RAKUTEN_ENABLED) return;
+      bindRakutenInput("inputName", "rakutenSuggest", "inputArea", "innForm", () => markDirty());
+      bindRakutenInput("wishName", "wishRakutenSuggest", "wishArea", "wishForm", () => { wishDirty = true; });
+    }
+
+    function bindRakutenInput(inputId, boxId, areaId, formId, onPick) {
+      const input = $(inputId);
+      const box = $(boxId);
+
+      input.addEventListener("input", () => {
+        clearTimeout(rakutenTimer);
+        const kw = input.value;
+        if (kw.trim().length < 2) { rakutenSeq++; hideRakutenList(); return; }
+        rakutenTimer = setTimeout(async () => {
+          const seq = ++rakutenSeq;
+          const list = await searchRakutenHotels(kw);
+          if (seq !== rakutenSeq) return; // a newer keystroke is already being searched
+          if (list.length === 0) { hideRakutenList(); return; }
+          box.innerHTML = list.map((x, i) => `
+            <button type="button" data-rk="${i}" class="w-full text-left px-3.5 py-2.5 border-b border-[#EAE4D7] last:border-b-0 active:bg-goldLight">
+              <div class="text-[14px] font-bold text-forest leading-snug">${escapeHtml(x.name)}</div>
+              ${x.address ? `<div class="text-[11.5px] text-[#6B675D] mt-0.5">${escapeHtml(x.address)}</div>` : ""}
+            </button>`).join("") +
+            `<div class="px-3.5 py-1.5 text-[10.5px] text-[#6B675D] bg-cream/70">宿名の候補：楽天ウェブサービス</div>`;
+          box.classList.remove("hidden");
+          box._items = list;
+        }, 400);
+      });
+
+      box.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-rk]");
+        if (!btn || !box._items) return;
+        const item = box._items[Number(btn.dataset.rk)];
+        if (!item) return;
+        input.value = item.name;
+        if (item.address) $(areaId).value = item.address;
+        onPick();
+        rakutenSeq++;
+        hideRakutenList();
+      });
+
+      // Close the list when tapping elsewhere in the form
+      $(formId).addEventListener("click", (e) => {
+        if (!e.target.closest("#" + boxId) && e.target !== input) hideRakutenList();
+      });
+      input.addEventListener("keydown", (e) => { if (e.key === "Escape") hideRakutenList(); });
+    }
+
+    const ROOM_STYLES = ["洋室", "和室", "和洋室", "グランピング", "離れ・ヴィラ"];
+    const ROOM_BATHS = ["大浴場", "大浴場サウナ", "貸切風呂", "客室温泉", "客室露天", "部屋サウナ"];
+
+    function composeRoomType(style, baths, note) {
+      const bathText = (baths || []).join("・");
+      let base = "";
+      if (style && bathText) base = `${style} / ${bathText}`;
+      else base = style || bathText;
+      const n = (note || "").trim();
+      if (base && n) return `${base}（${n}）`;
+      return base || n;
+    }
+
+    // Is the record "filled in"? Pending = nothing but name/date/place/room has been entered.
+    function isRecordedInn(inn) {
+      const ratings = [inn.ratingOverall, inn.ratingOnsen, inn.ratingFood, inn.ratingRoom, inn.ratingService];
+      if (ratings.some(r => Number(r) > 0)) return true;
+      if (inn.repeatIntent) return true;
+      if (Array.isArray(inn.tags) && inn.tags.length > 0) return true;
+      return !!(inn.highlight || inn.foodBathMemo || inn.nextMemo);
+    }
+
+    // Upcoming = stay date is today or later (Japan local date). Empty date counts as "needs a record".
+    function isUpcomingInn(inn) {
+      return !!inn.stayDate && inn.stayDate >= todayLocal();
+    }
+
+    function yearOf(inn) {
+      return /^\d{4}-/.test(inn.stayDate || "") ? inn.stayDate.slice(0, 4) : "";
+    }
+
+    // 和モチーフの単色アイコン（文字色と同化・線幅1.5px）。iOSでカラー絵文字化しない。
+    const ICONS = {
+      onsen: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c-1 1.5-1 3 0 4.5s1 3 0 4.5"/><path d="M12 2c-1 1.5-1 3 0 4.5s1 3 0 4.5"/><path d="M16 3c-1 1.5-1 3 0 4.5s1 3 0 4.5"/><path d="M4 15.5c2.5-1.5 13.5-1.5 16 0"/><path d="M3 18.5c3 2.5 15 2.5 18 0"/></svg>`,
+      bath: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18v2.5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V12Z"/><path d="M6 12V6.5A2.5 2.5 0 0 1 8.5 4 2.5 2.5 0 0 1 11 6.2"/><path d="M7 19.5 6 21.5"/><path d="M17 19.5l1 2"/></svg>`,
+      sake: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-2.2 6.2a4 4 0 0 1-3.8 2.8h-4a4 4 0 0 1-3.8-2.8L4 7Z"/><path d="M5.2 10.5h13.6"/><path d="M12 16v4"/><path d="M8.5 20h7"/></svg>`,
+      shoji: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/></svg>`,
+      fan: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19 3.5 10.5a12 12 0 0 1 17 0L12 19Z"/><path d="M12 19V7"/><path d="M12 19 7.5 8.2"/><path d="M12 19l4.5-10.8"/></svg>`,
+      star: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+      brush: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
+      search: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+      sliders: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>`,
+      mapPin: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      share: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>`,
+      plus: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
+      close: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
+    };
+
+
+    const STAR_CATEGORIES = [
+      { key: "ratingOverall", label: "総合満足度", icon: ICONS.star },
+      { key: "ratingOnsen",   label: "お風呂・サウナ", icon: ICONS.bath },
+      { key: "ratingFood",    label: "食事・お酒", icon: ICONS.sake },
+      { key: "ratingRoom",    label: "客室・設備", icon: ICONS.shoji },
+      { key: "ratingService", label: "接客・コスパ", icon: ICONS.fan }
+    ];
+
+    const GOOD_TAGS = [
+      "泉質・お湯が最高",
+      "プライベートサウナ",
+      "部屋食・個室食",
+      "料理・お酒が美味しい",
+      "客室が清潔・おしゃれ",
+      "景色・星空が綺麗",
+      "静かで落ち着く",
+      "接客が丁寧",
+      "コスパが良い"
+    ];
+
+
+    // --- 2. Application State ---
+    let fb = null;                 // Firebase handles (set after the SDK has loaded)
+    let sdkFailed = false;         // SDK could not be downloaded (offline etc.)
+    let syncError = false;         // Firestore listener reported an error
+    let lastSyncedAt = null;
+    let currentUser = null;
+    let unsubscribeFirestore = null;
+    let allInns = [];              // includes tombstones ({id, deleted:true, updatedAt})
+    let activeFilter = "all";
+    let activeYear = "all";
+    let searchQuery = "";
+    let sortMode = "dateDesc";
+    let formDirty = false;
+    let formCloseTimer = null;
+
+    // Form State
+    let formRatings = {
+      ratingOverall: 0,
+      ratingOnsen: 0,
+      ratingFood: 0,
+      ratingRoom: 0,
+      ratingService: 0
+    };
+    let formRepeatIntent = "";
+    let formTags = new Set();
+    let formRoomStyle = "";
+    let formRoomBaths = new Set();
+    let formPriceBand = "";
+
+    // 宿ログ / 行きたい / 友達から
+    let activeSection = "stay";
+    let wishSeason = "";
+    let wishPrice = "";
+    let wishDirty = false;
+    let pendingDeleteId = "";
+    let pendingShare = null;      // a friend's inn waiting in the "received" sheet
+    let shareTarget = null;       // the inn being sent
+    let sharePref = { ...DEFAULT_SHARE_PREF };
+
+    const $ = (id) => document.getElementById(id);
+
+
+    // --- 4. Security & Utility Helpers ---
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Extract clean https?:// URL even if user pastes "Inn Name https://maps.app.goo.gl/xxx"
+    function extractValidUrl(rawText) {
+      if (!rawText) return "";
+      const match = String(rawText).trim().match(/https?:\/\/[^\s"'<>]+/i);
+      if (!match) return "";
+      const url = match[0];
+      return /^https?:\/\//i.test(url) ? url : "";
+    }
+
+    // Return stored valid mapUrl or auto-generate official Google Maps Search URL
+    function resolveGoogleMapUrl(inn) {
+      const cleaned = extractValidUrl(inn.mapUrl);
+      if (cleaned) return cleaned;
+      const q = [inn.name, inn.area].filter(Boolean).join(" ").trim();
+      if (!q) return "";
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    }
+
+    // Format YYYY-MM-DD -> YYYY/MM/DD（曜）
+    function formatDateWithWeekday(isoStr) {
+      if (!isoStr) return "日程未設定";
+      const parts = isoStr.split("-");
+      if (parts.length !== 3) return isoStr;
+      const y = Number(parts[0]);
+      const m = Number(parts[1]);
+      const d = Number(parts[2]);
+      const dt = new Date(y, m - 1, d);
+      if (isNaN(dt.getTime())) return isoStr;
+      const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+      return `${y}/${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")}（${weekdays[dt.getDay()]}）`;
+    }
+
+    // YYYY-MM-DD -> YYYY.MM.DD (card meta line)
+    function formatDateDots(isoStr) {
+      if (!isoStr) return "日程未設定";
+      return /^\d{4}-\d{2}-\d{2}$/.test(isoStr) ? isoStr.replace(/-/g, ".") : isoStr;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toastMsg");
+      toastMsg.textContent = msg;
+      toast.classList.remove("opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0");
+      }, 2500);
+    }
+
+
+    // Local date as YYYY-MM-DD (NOT toISOString, which is UTC and shows "yesterday" before 9:00 JST)
+    function todayLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function liveInns() {
+      return allInns.filter(i => i && !i.deleted);
+    }
+
+    // kind: "stay" (a normal record; older records have no kind) / "wish" (行きたい) / "friend" (友達から)
+    function isStayInn(i) { return !i.kind || i.kind === "stay"; }
+    function isWishInn(i) { return i.kind === "wish"; }
+    function isFriendInn(i) { return i.kind === "friend"; }
+    function stayInns() { return liveInns().filter(isStayInn); }
+    function priceLabel(inn) {
+      return inn && PRICE_BANDS.includes(inn.priceBand) ? `${inn.priceBand}/人` : "";
+    }
+    function getNickname() { return (lsGet(NICK_KEY) || "").trim().slice(0, 20); }
+    function setNickname(v) { lsSet(NICK_KEY, String(v || "").trim().slice(0, 20)); }
+    function hash36(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+      return h.toString(36);
+    }
+
+    function upsertLocal(rec) {
+      const idx = allInns.findIndex(i => i.id === rec.id);
+      if (idx >= 0) allInns[idx] = rec;
+      else allInns.unshift(rec);
+    }
+
+    function isStandalone() {
+      return window.navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    }
+
+    // Clipboard: modern API first, then the old iOS-friendly fallback
+    async function copyToClipboardSafe(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        // fall through to legacy path
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "0";
+      ta.style.fontSize = "16px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    // --- 5. Local Storage helpers (never throw) ---
+    function lsGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, value); return true; }
+      catch (e) { console.error("localStorage write failed:", e); return false; }
+    }
+    function lsRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+    }
+
+    function cacheKey() {
+      return currentUser ? CACHE_PREFIX + currentUser.uid : LOCAL_ONLY_KEY;
+    }
+
+    function loadCache(key) {
+      const raw = lsGet(key);
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter(x => x && typeof x === "object" && x.id) : [];
+      } catch (e) {
+        console.error("Failed to read local cache:", e);
+        return [];
+      }
+    }
+
+    function saveLocalCache(list) {
+      if (!lsSet(cacheKey(), JSON.stringify(list))) {
+        showToast("この端末への保存に失敗しました");
+      }
+    }
+
+    // --- Overlays (modals) with background scroll lock ---
+    function updateScrollLock() {
+      const anyOpen = MODAL_IDS.some(id => {
+        const el = $(id);
+        return el && !el.classList.contains("hidden");
+      });
+      document.documentElement.classList.toggle("modal-open", anyOpen);
+    }
+    function openOverlay(id) {
+      const m = $(id);
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      updateScrollLock();
+    }
+    function closeOverlay(id) {
+      const m = $(id);
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      updateScrollLock();
+    }
+
+    // --- Firebase (loaded lazily so the app still opens when the SDK can't be fetched) ---
+    async function loadFirebase() {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(FIREBASE_SDK_BASE + "firebase-app.js"),
+        import(FIREBASE_SDK_BASE + "firebase-auth.js"),
+        import(FIREBASE_SDK_BASE + "firebase-firestore.js")
+      ]);
+      const app = appMod.initializeApp(FIREBASE_CONFIG);
+      const auth = authMod.getAuth(app);
+      let db;
+      try {
+        db = fsMod.initializeFirestore(app, {
+          localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() })
+        });
+      } catch (e) {
+        console.warn("Firestore persistence unavailable, using memory cache:", e);
+        db = fsMod.getFirestore(app);
+      }
+      fb = { app, auth, db, au: authMod, fs: fsMod };
+    }
+
+    function innsCol(uid) {
+      return fb.fs.collection(fb.db, "users", uid, "inns");
+    }
+    function innRef(uid, id) {
+      return fb.fs.doc(fb.db, "users", uid, "inns", id);
+    }
+    function cloudEnabled() {
+      return !!(fb && fb.db && currentUser);
+    }
+
+    function describeCloudError(err) {
+      const code = err && err.code;
+      if (code === "permission-denied") return "クラウドに保存できません（ルール設定を確認してください）";
+      return "クラウドへの保存に失敗しました。通信状況を確認してください";
+    }
+
+    // Fire-and-forget write: the UI never waits for the network (works even with a bad signal).
+    function cloudWrite(id, data, merge = true) {
+      if (!cloudEnabled()) return Promise.resolve();
+      return fb.fs.setDoc(innRef(currentUser.uid, id), data, { merge }).catch(err => {
+        console.error("Cloud write failed:", err);
+        showToast(describeCloudError(err));
+      });
+    }
+
+    // Items created while logged out are pushed up once after login (newer wins).
+    async function pushLocalOnlyToCloud(uid) {
+      const localList = loadCache(LOCAL_ONLY_KEY);
+      if (localList.length === 0) return;
+      // Server read on purpose: an empty offline cache must never make us overwrite newer cloud data.
+      const snap = await fb.fs.getDocsFromServer(innsCol(uid));
+      const cloudMap = new Map();
+      snap.forEach(d => cloudMap.set(d.id, d.data()));
+      const jobs = [];
+      for (const item of localList) {
+        const c = cloudMap.get(item.id);
+        if (!c || (Number(item.updatedAt) || 0) > (Number(c.updatedAt) || 0)) {
+          jobs.push(fb.fs.setDoc(innRef(uid, item.id), item, { merge: !item.deleted }));
+        }
+      }
+      await Promise.all(jobs);
+      lsSet(LOCAL_ONLY_KEY, "[]");
+    }
+
+    function stopCloudListener() {
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+        unsubscribeFirestore = null;
+      }
+    }
+
+    function startCloudListener(uid) {
+      stopCloudListener();
+      unsubscribeFirestore = fb.fs.onSnapshot(
+        innsCol(uid),
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach(d => list.push({ ...d.data(), id: d.id }));
+          // An empty first answer from an empty offline cache must not wipe what we already show.
+          if (snapshot.metadata.fromCache && list.length === 0 && allInns.length > 0) return;
+          allInns = list;
+          saveLocalCache(allInns);
+          syncError = false;
+          if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+            lastSyncedAt = new Date();
+          }
+          renderSyncUI();
+          renderDashboard();
+        },
+        (error) => {
+          console.error("Firestore onSnapshot error:", error);
+          syncError = true;
+          renderSyncUI();
+          showToast(error && error.code === "permission-denied"
+            ? "クラウドの権限エラーです（ルール設定を確認）"
+            : "クラウド同期でエラーが発生しました");
+        }
+      );
+    }
+
+    async function handleAuthChange(user) {
+      const prevUser = currentUser;
+      stopCloudListener();
+      if (prevUser && !user) {
+        // Explicit sign-out: don't leave the account's data cached on this device
+        lsRemove(CACHE_PREFIX + prevUser.uid);
+        lsRemove(LAST_UID_KEY);
+      }
+      currentUser = user;
+      syncError = false;
+      lastSyncedAt = null;
+
+      if (user) {
+        lsSet(LAST_UID_KEY, user.uid);
+        allInns = loadCache(CACHE_PREFIX + user.uid);
+        renderDashboard();
+        renderSyncUI();
+        try {
+          await pushLocalOnlyToCloud(user.uid);
+        } catch (e) {
+          console.warn("Local→cloud merge skipped:", e);
+          showToast("同期の準備に失敗しました。通信のよい所で開き直してください");
+        }
+        if (currentUser && currentUser.uid === user.uid) startCloudListener(user.uid);
+      } else {
+        allInns = loadCache(LOCAL_ONLY_KEY);
+        renderDashboard();
+        renderSyncUI();
+      }
+    }
+
+    // --- Sign-in / sign-up ---
+    function authErrorMessage(err) {
+      switch ((err && err.code) || "") {
+        case "auth/invalid-email": return "メールアドレスの形式が正しくありません";
+        case "auth/missing-password": return "パスワードを入力してください";
+        case "auth/weak-password": return "パスワードは6文字以上にしてください";
+        case "auth/email-already-in-use": return "すでに登録済みです。「ログイン」を押してください";
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found": return "メールアドレスまたはパスワードが違います";
+        case "auth/too-many-requests": return "試行回数が多すぎます。しばらくしてからお試しください";
+        case "auth/network-request-failed": return "通信できません。電波のよい所でお試しください";
+        case "auth/operation-not-allowed": return "この方法のログインが有効になっていません（Firebaseの設定を確認）";
+        case "auth/unauthorized-domain": return "このURLではGoogleログインが許可されていません";
+        default: return "ログインに失敗しました";
+      }
+    }
+
+    function requireCloud() {
+      if (!CLOUD_CONFIGURED) {
+        showToast("クラウド設定がまだありません（端末内保存で使えます）");
+        return false;
+      }
+      if (!fb) {
+        showToast(sdkFailed
+          ? "今は通信できません。電波のよい所で開き直してください"
+          : "クラウドを準備中です。少し待ってからお試しください");
+        return false;
+      }
+      return true;
+    }
+
+    function setAuthBusy(on) {
+      ["emailLoginBtn", "emailSignUpBtn"].forEach(id => { $(id).disabled = on; });
+    }
+
+    function readAuthFields() {
+      return { email: $("authEmail").value.trim(), password: $("authPassword").value };
+    }
+
+    async function handleEmailLogin() {
+      if (!requireCloud()) return;
+      const { email, password } = readAuthFields();
+      if (!email || !password) { showToast("メールアドレスとパスワードを入力してください"); return; }
+      setAuthBusy(true);
+      try {
+        await fb.au.signInWithEmailAndPassword(fb.auth, email, password);
+        $("authPassword").value = "";
+        showToast("ログインしました");
+      } catch (err) {
+        console.warn("Email login failed:", err);
+        showToast(authErrorMessage(err));
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+
+    async function handleEmailSignUp() {
+      if (!requireCloud()) return;
+      const { email, password } = readAuthFields();
+      if (!email || !password) { showToast("メールアドレスとパスワードを入力してください"); return; }
+      setAuthBusy(true);
+      try {
+        await fb.au.createUserWithEmailAndPassword(fb.auth, email, password);
+        $("authPassword").value = "";
+        showToast("登録してログインしました");
+      } catch (err) {
+        console.warn("Sign-up failed:", err);
+        showToast(authErrorMessage(err));
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+
+    async function handleResetPassword() {
+      if (!requireCloud()) return;
+      const { email } = readAuthFields();
+      if (!email) { showToast("上にメールアドレスを入れてから押してください"); return; }
+      try {
+        await fb.au.sendPasswordResetEmail(fb.auth, email);
+        showToast("再設定メールを送りました（迷惑メールも確認）");
+      } catch (err) {
+        console.warn("Password reset failed:", err);
+        showToast(authErrorMessage(err));
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!requireCloud()) return;
+      const provider = new fb.au.GoogleAuthProvider();
+      try {
+        await fb.au.signInWithPopup(fb.auth, provider);
+        showToast("Googleアカウントでログインしました");
+      } catch (err) {
+        // iOS home-screen apps often block popups: try a full-page redirect instead
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          try {
+            await fb.au.signInWithRedirect(fb.auth, provider);
+          } catch (redirErr) {
+            console.error("Redirect login failed:", redirErr);
+            showToast(authErrorMessage(redirErr));
+          }
+        } else if (err && err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") {
+          console.error("Popup login failed:", err);
+          showToast(authErrorMessage(err));
+        }
+      }
+    }
+
+    async function handleSignOut() {
+      if (!fb) return;
+      if (!confirm("ログアウトしますか？\nこの端末の表示は空になりますが、クラウドのデータは消えません。")) return;
+      try {
+        await fb.au.signOut(fb.auth);
+        showToast("ログアウトしました");
+      } catch (err) {
+        console.error("Sign-out failed:", err);
+        showToast("ログアウトに失敗しました");
+      }
+    }
+
+    // --- Sync status UI ---
+    function renderSyncUI() {
+      const dot = $("syncDot");
+      const title = $("syncTitle");
+      const btn = $("authStatusBtn");
+      const detailEl = $("syncDetailText");
+
+      // Header shows only a tiny label; the full explanation lives in 「管理」 (and the button's title)
+      const setPill = (dotColor, shortText, detail) => {
+        dot.className = `w-2 h-2 rounded-full ${dotColor} shrink-0`;
+        title.textContent = shortText;
+        $("syncSubtitle").textContent = detail;
+        btn.setAttribute("aria-label", `${shortText}。${detail}`);
+        btn.title = detail;
+        detailEl.textContent = detail;
+      };
+
+      const notConfiguredBox = $("authNotConfigured");
+      const loggedOutBox = $("authLoggedOut");
+      const loggedInBox = $("authLoggedIn");
+      notConfiguredBox.classList.add("hidden");
+      loggedOutBox.classList.add("hidden");
+      loggedInBox.classList.add("hidden");
+      $("googleSection").classList.toggle("hidden", !ENABLE_GOOGLE_LOGIN);
+
+      if (!CLOUD_CONFIGURED) {
+        setPill("bg-amber-300", "端末のみ", "この端末の中だけに保存中です。バックアップをこまめに取ってください。");
+        notConfiguredBox.classList.remove("hidden");
+      } else if (sdkFailed) {
+        setPill("bg-red-400", "未接続", "クラウドに接続できません。端末内の記録を表示中です。電波のよい所で開き直してください。");
+        loggedOutBox.classList.remove("hidden");
+      } else if (currentUser) {
+        const name = currentUser.displayName || currentUser.email || "アカウント";
+        loggedInBox.classList.remove("hidden");
+        $("dataModalAccountText").textContent = `ログイン中：${name}`;
+        if (syncError) {
+          setPill("bg-red-400", "同期エラー", "クラウド同期でエラーが出ています。ログイン状態や設定（ルール）を確認してください。");
+        } else if (lastSyncedAt) {
+          const t = lastSyncedAt.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+          setPill("bg-emerald-400", "同期済", `クラウドと同期しています（最終同期 ${t}）`);
+        } else {
+          setPill("bg-emerald-400", "同期中…", "クラウドと同期しています…");
+        }
+      } else {
+        setPill("bg-amber-300", "未ログイン", "今はこの端末の中だけに保存されています。ログインすると別の端末とも同期します。");
+        loggedOutBox.classList.remove("hidden");
+      }
+    }
+
+    // --- Backup bookkeeping ---
+    function updateBackupInfo() {
+      const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
+      $("backupInfo").textContent = last
+        ? `最後のバックアップ：${new Date(last).toLocaleDateString("ja-JP")}`
+        : "まだバックアップを取っていません";
+    }
+    function markBackupDone() {
+      lsSet(LAST_BACKUP_KEY, String(Date.now()));
+      updateBackupInfo();
+    }
+    function maybeRemindBackup() {
+      if (currentUser) return; // cloud users are already backed up
+      const recorded = stayInns().filter(isRecordedInn).length;
+      if (recorded === 0) return;
+      const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
+      if (Date.now() - last > BACKUP_REMIND_DAYS * 24 * 3600 * 1000) {
+        showToast("右上の調整ボタンからバックアップを取るのがおすすめです");
+      }
+    }
+
+
+    // --- 6. Form UI Builders & Modal Control ---
+    function buildFormControls() {
+      // Room style (single choice) and bath/sauna (multi choice) chips
+      const styleEl = document.getElementById("roomStyleChips");
+      styleEl.innerHTML = ROOM_STYLES.map(rt => `
+        <button type="button" data-room-style="${escapeHtml(rt)}"
+          class="room-style-btn px-3 py-2 rounded-lg border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 transition active:scale-95">
+          ${escapeHtml(rt)}
+        </button>
+      `).join("");
+      styleEl.querySelectorAll(".room-style-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const v = btn.dataset.roomStyle;
+          formRoomStyle = (formRoomStyle === v) ? "" : v;
+          syncRoomChipHighlight();
+        });
+      });
+
+      const bathEl = document.getElementById("roomBathChips");
+      bathEl.innerHTML = ROOM_BATHS.map(rt => `
+        <button type="button" data-room-bath="${escapeHtml(rt)}"
+          class="room-bath-btn px-3 py-2 rounded-lg border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 transition active:scale-95">
+          ${escapeHtml(rt)}
+        </button>
+      `).join("");
+      bathEl.querySelectorAll(".room-bath-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const v = btn.dataset.roomBath;
+          if (formRoomBaths.has(v)) formRoomBaths.delete(v);
+          else formRoomBaths.add(v);
+          syncRoomChipHighlight();
+        });
+      });
+
+      // 5 Star Categories
+      const starContainer = document.getElementById("starCategoriesContainer");
+      starContainer.innerHTML = STAR_CATEGORIES.map(cat => `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-800"><span class="text-forest/80">${cat.icon}</span>${escapeHtml(cat.label)}</span>
+            <span id="label_${cat.key}" class="text-xs font-bold text-gold">未選択</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" data-star-group="${cat.key}">
+            ${[1, 2, 3, 4, 5].map(num => `
+              <button type="button" data-cat="${cat.key}" data-val="${num}" aria-label="${escapeHtml(cat.label)} ${num}"
+                class="cat-star-btn py-2.5 rounded-xl border border-borderWarm bg-cream/50 text-center transition active:scale-95">
+                <span class="text-base leading-none block">★</span>
+                <span class="text-[11px] font-bold">${num}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      starContainer.querySelectorAll(".cat-star-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cat = btn.dataset.cat;
+          const val = Number(btn.dataset.val);
+          formRatings[cat] = (formRatings[cat] === val) ? 0 : val;
+          syncStarRatingsUI();
+        });
+      });
+
+      // Good Tags (preset + the ones you typed in before; they are remembered through your saved inns)
+      const tagContainer = document.getElementById("tagSelector");
+      tagContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tag-btn");
+        if (!btn) return;
+        const t = btn.dataset.tag;
+        if (formTags.has(t)) formTags.delete(t);
+        else formTags.add(t);
+        markDirty();
+        syncTagsAndRepeatUI();
+      });
+      const addCustomTag = () => {
+        const input = document.getElementById("customTagInput");
+        const t = input.value.replace(/\s+/g, " ").trim().slice(0, 20);
+        if (!t) return;
+        formTags.add(t);
+        input.value = "";
+        markDirty();
+        renderTagChips();
+      };
+      document.getElementById("customTagAddBtn").addEventListener("click", addCustomTag);
+      document.getElementById("customTagInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addCustomTag(); }
+      });
+
+      // Rough price band (stay form + wish form)
+      const priceHtml = PRICE_BANDS.map(pb => `
+        <button type="button" data-price="${escapeHtml(pb)}" aria-pressed="false"
+          class="price-btn px-1 py-2.5 rounded-xl border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 text-center transition active:scale-95">${escapeHtml(pb)}</button>`).join("");
+      $("priceChips").innerHTML = priceHtml;
+      $("wishPriceChips").innerHTML = priceHtml;
+      $("priceChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-price]");
+        if (!b) return;
+        formPriceBand = (formPriceBand === b.dataset.price) ? "" : b.dataset.price;
+        syncPriceUI();
+      });
+      $("wishPriceChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-price]");
+        if (!b) return;
+        wishPrice = (wishPrice === b.dataset.price) ? "" : b.dataset.price;
+        wishDirty = true;
+        syncPriceUI();
+      });
+      $("wishSeasonChips").innerHTML = WISH_SEASONS.map(se => `
+        <button type="button" data-season="${escapeHtml(se)}" aria-pressed="false"
+          class="season-btn px-1 py-2.5 rounded-xl border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 text-center transition active:scale-95">${escapeHtml(se)}</button>`).join("");
+      $("wishSeasonChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-season]");
+        if (!b) return;
+        wishSeason = (wishSeason === b.dataset.season) ? "" : b.dataset.season;
+        wishDirty = true;
+        syncPriceUI();
+      });
+
+      // Repeat Buttons
+      document.querySelectorAll(".repeat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.repeat;
+          formRepeatIntent = (formRepeatIntent === val) ? "" : val;
+          syncTagsAndRepeatUI();
+        });
+      });
+    }
+
+    function syncPriceUI() {
+      const on = "border-2 border-forest bg-forest text-white";
+      const off = "border border-borderWarm bg-cream/60 text-gray-700";
+      const paint = (sel, attr, cur, cls) => document.querySelectorAll(sel).forEach(btn => {
+        const picked = btn.dataset[attr] === cur;
+        btn.className = `${cls} px-1 py-2.5 rounded-xl text-xs font-bold text-center transition active:scale-95 ${picked ? on : off}`;
+        btn.setAttribute("aria-pressed", picked ? "true" : "false");
+      });
+      paint("#priceChips .price-btn", "price", formPriceBand, "price-btn");
+      paint("#wishPriceChips .price-btn", "price", wishPrice, "price-btn");
+      paint("#wishSeasonChips .season-btn", "season", wishSeason, "season-btn");
+    }
+
+    function syncRoomChipHighlight() {
+      const on = "border-2 border-forest bg-forest text-white";
+      const off = "border border-borderWarm bg-cream/60 text-gray-700";
+      document.querySelectorAll(".room-style-btn").forEach(btn => {
+        const sel = btn.dataset.roomStyle === formRoomStyle;
+        btn.className = `room-style-btn px-3 py-2 rounded-lg text-xs font-bold transition active:scale-95 ${sel ? on : off}`;
+        btn.setAttribute("aria-pressed", sel ? "true" : "false");
+      });
+      document.querySelectorAll(".room-bath-btn").forEach(btn => {
+        const sel = formRoomBaths.has(btn.dataset.roomBath);
+        btn.className = `room-bath-btn px-3 py-2 rounded-lg text-xs font-bold transition active:scale-95 ${sel ? on : off}`;
+        btn.setAttribute("aria-pressed", sel ? "true" : "false");
+      });
+    }
+
+    function syncStarRatingsUI() {
+      const ratingTexts = ["未選択", "★1", "★2", "★3", "★4", "★5"];
+      STAR_CATEGORIES.forEach(cat => {
+        const current = formRatings[cat.key] || 0;
+        const lbl = document.getElementById(`label_${cat.key}`);
+        if (lbl) lbl.textContent = ratingTexts[current] || "未選択";
+
+        document.querySelectorAll(`.cat-star-btn[data-cat="${cat.key}"]`).forEach(btn => {
+          const v = Number(btn.dataset.val);
+          if (v <= current) {
+            btn.className = "cat-star-btn py-2.5 rounded-xl border-2 border-gold bg-goldLight text-gold text-center transition active:scale-95 shadow-sm";
+          } else {
+            btn.className = "cat-star-btn py-2.5 rounded-xl border border-borderWarm bg-cream/50 text-gray-400 text-center transition active:scale-95";
+          }
+        });
+      });
+    }
+
+    function syncTagsAndRepeatUI() {
+      document.querySelectorAll(".repeat-btn").forEach(btn => {
+        if (btn.dataset.repeat === formRepeatIntent) {
+          btn.className = "repeat-btn px-2 py-3 rounded-xl border-2 border-terracotta bg-[#FDF3F0] text-xs font-bold text-terracotta text-center transition active:scale-95";
+        } else {
+          btn.className = "repeat-btn px-2 py-3 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 text-center transition active:scale-95";
+        }
+      });
+
+      document.querySelectorAll(".tag-btn").forEach(btn => {
+        if (formTags.has(btn.dataset.tag)) {
+          btn.className = "tag-btn px-3 py-2 rounded-xl border-2 border-forest bg-forest text-xs font-bold text-white transition active:scale-95";
+        } else {
+          btn.className = "tag-btn px-3 py-2 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 transition active:scale-95";
+        }
+      });
+    }
+
+
+    // Chips = built-in list + every tag you ever typed (taken from saved inns, so it syncs across devices)
+    function allTagChoices() {
+      const count = new Map();
+      for (const inn of stayInns()) {
+        for (const t of (Array.isArray(inn.tags) ? inn.tags : [])) {
+          if (typeof t === "string" && t && !GOOD_TAGS.includes(t)) count.set(t, (count.get(t) || 0) + 1);
+        }
+      }
+      const extra = Array.from(count.entries()).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      for (const t of formTags) if (!GOOD_TAGS.includes(t) && !extra.includes(t)) extra.push(t);
+      return GOOD_TAGS.concat(extra);
+    }
+
+    function renderTagChips() {
+      const c = document.getElementById("tagSelector");
+      c.innerHTML = allTagChoices().map(tag => `
+        <button type="button" data-tag="${escapeHtml(tag)}"
+          class="tag-btn px-3 py-2 rounded-xl border border-borderWarm bg-cream/50 text-xs font-bold text-gray-700 transition active:scale-95">
+          ${escapeHtml(tag)}
+        </button>
+      `).join("");
+      syncTagsAndRepeatUI();
+    }
+
+    function markDirty() {
+      formDirty = true;
+    }
+
+    // inn: an existing stay to edit, or a wish (行きたい) to turn into a stay.
+    // prefill: {name, area, mapUrl, priceBand} for a brand-new stay (e.g. "私も泊まった")
+    function openFormModal(inn = null, prefill = null) {
+      const formEl = $("innForm");
+      formEl.reset();
+      hideRakutenList();
+      const fromWish = !!(inn && inn.kind === "wish");
+      if (fromWish) { prefill = inn; }
+
+      if (inn && !fromWish) {
+        const rec = isRecordedInn(inn);
+        $("modalSubtitle").textContent = rec ? "EDIT RECORD" : (isUpcomingInn(inn) ? "UPCOMING STAY" : "NEW RECORD");
+        $("modalTitle").textContent = rec ? "宿泊記録を編集" : (isUpcomingInn(inn) ? "宿泊予定を編集" : "感想を記録する");
+        $("editInnId").value = inn.id;
+        $("inputName").value = inn.name || "";
+        $("inputDate").value = inn.stayDate || "";
+        $("inputArea").value = inn.area || "";
+        const hasSplit = inn.roomStyle !== undefined || inn.roomBaths !== undefined || inn.roomNote !== undefined;
+        if (hasSplit) {
+          formRoomStyle = ROOM_STYLES.includes(inn.roomStyle) ? inn.roomStyle : "";
+          formRoomBaths = new Set((Array.isArray(inn.roomBaths) ? inn.roomBaths : []).filter(b => ROOM_BATHS.includes(b)));
+          $("inputRoomNote").value = inn.roomNote || "";
+        } else {
+          // Older record: keep the old free text as the note so nothing is lost
+          formRoomStyle = "";
+          formRoomBaths = new Set();
+          $("inputRoomNote").value = inn.roomType || "";
+        }
+        $("inputMapUrl").value = inn.mapUrl || "";
+        $("mapDetails").open = !!inn.mapUrl;
+        $("inputHighlight").value = inn.highlight || "";
+        $("inputFoodBath").value = inn.foodBathMemo || "";
+        $("inputNextMemo").value = inn.nextMemo || "";
+        formPriceBand = PRICE_BANDS.includes(inn.priceBand) ? inn.priceBand : "";
+
+        formRatings = {
+          ratingOverall: Number(inn.ratingOverall) || 0,
+          ratingOnsen: Number(inn.ratingOnsen) || 0,
+          ratingFood: Number(inn.ratingFood) || 0,
+          ratingRoom: Number(inn.ratingRoom) || 0,
+          ratingService: Number(inn.ratingService) || 0
+        };
+        formRepeatIntent = inn.repeatIntent || "";
+        formTags = new Set(Array.isArray(inn.tags) ? inn.tags : []);
+        $("deleteArea").classList.remove("hidden");
+      } else {
+        $("modalSubtitle").textContent = fromWish ? "FROM WISH LIST" : "ADD NEW INN";
+        $("modalTitle").textContent = fromWish ? "泊まった記録をつける" : "新しい宿を追加";
+        // A wish keeps its id, so saving turns the same record into a stay
+        $("editInnId").value = fromWish ? inn.id : "";
+        $("inputDate").value = todayLocal();
+        formRoomStyle = "";
+        formRoomBaths = new Set();
+        $("mapDetails").open = false;
+        formPriceBand = "";
+        if (prefill) {
+          $("inputName").value = prefill.name || "";
+          $("inputArea").value = prefill.area || "";
+          $("inputMapUrl").value = prefill.mapUrl || "";
+          $("mapDetails").open = !!prefill.mapUrl;
+          if (PRICE_BANDS.includes(prefill.priceBand)) formPriceBand = prefill.priceBand;
+        }
+
+        formRatings = {
+          ratingOverall: 0,
+          ratingOnsen: 0,
+          ratingFood: 0,
+          ratingRoom: 0,
+          ratingService: 0
+        };
+        formRepeatIntent = "";
+        formTags = new Set();
+        $("deleteArea").classList.add("hidden");
+      }
+
+      syncRoomChipHighlight();
+      syncStarRatingsUI();
+      syncPriceUI();
+      renderTagChips();
+      formDirty = false;
+
+      clearTimeout(formCloseTimer);
+      const modal = $("formModal");
+      const sheet = $("modalSheet");
+      modal.classList.remove("hidden");
+      updateScrollLock();
+      formEl.scrollTop = 0;
+      requestAnimationFrame(() => {
+        sheet.classList.remove("translate-y-full");
+      });
+    }
+
+    function closeFormModal() {
+      hideRakutenList();
+      const modal = $("formModal");
+      const sheet = $("modalSheet");
+      formDirty = false;
+      sheet.classList.add("translate-y-full");
+      clearTimeout(formCloseTimer);
+      formCloseTimer = setTimeout(() => {
+        modal.classList.add("hidden");
+        updateScrollLock();
+      }, 220);
+    }
+
+    // Cancel button: ask first if anything was typed, so a long memo is never lost by one tap
+    function requestCloseFormModal() {
+      if (formDirty && !confirm("入力した内容はまだ保存されていません。\n閉じてもよろしいですか？")) return;
+      closeFormModal();
+    }
+
+    function openDataModal() {
+      $("nickInput").value = getNickname();
+      updateBackupInfo();
+      renderSyncUI();
+      openOverlay("dataModal");
+    }
+
+    // --- 7. Save, Delete & Share Actions ---
+    function handleSaveInn(e) {
+      e.preventDefault();
+      const name = $("inputName").value.trim();
+      if (!name) {
+        showToast("宿名を入力してください");
+        return;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test($("inputDate").value)) {
+        showToast("宿泊日を入力してください");
+        return;
+      }
+
+      const existingId = $("editInnId").value.trim();
+      const existingObj = existingId ? allInns.find(i => i.id === existingId) : null;
+      const id = existingId || `inn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const now = Date.now();
+
+      const innRecord = {
+        id,
+        kind: "stay",
+        name,
+        stayDate: $("inputDate").value,
+        area: $("inputArea").value.trim(),
+        roomStyle: formRoomStyle,
+        roomBaths: ROOM_BATHS.filter(b => formRoomBaths.has(b)),
+        roomNote: $("inputRoomNote").value.trim(),
+        roomType: composeRoomType(formRoomStyle, ROOM_BATHS.filter(b => formRoomBaths.has(b)), $("inputRoomNote").value),
+        mapUrl: extractValidUrl($("inputMapUrl").value),
+        priceBand: formPriceBand,
+        ratingOverall: formRatings.ratingOverall,
+        ratingOnsen: formRatings.ratingOnsen,
+        ratingFood: formRatings.ratingFood,
+        ratingRoom: formRatings.ratingRoom,
+        ratingService: formRatings.ratingService,
+        repeatIntent: formRepeatIntent,
+        tags: Array.from(formTags),
+        highlight: $("inputHighlight").value.trim(),
+        foodBathMemo: $("inputFoodBath").value.trim(),
+        nextMemo: $("inputNextMemo").value.trim(),
+        status: "pending",
+        deleted: false,
+        schemaVersion: SCHEMA_VERSION,
+        createdAt: (existingObj && existingObj.createdAt) || now,
+        updatedAt: now
+      };
+      // Status follows what was filled in: nothing but the basics = pending, otherwise recorded
+      innRecord.status = isRecordedInn(innRecord) ? "recorded" : "pending";
+
+      // Local first: the screen and this device's copy update immediately...
+      upsertLocal(innRecord);
+      saveLocalCache(allInns);
+      renderDashboard();
+      // ...and the cloud copy follows in the background (no waiting on the network).
+      cloudWrite(id, innRecord);
+
+      closeFormModal();
+      if (existingObj && existingObj.kind === "wish") {
+        activeSection = "stay";
+        renderDashboard();
+        showToast("宿ログに記録しました");
+        return;
+      }
+      showToast(innRecord.status === "recorded"
+        ? "宿泊記録を保存しました"
+        : (isUpcomingInn(innRecord) ? "宿泊予定として保存しました" : "保存しました（感想はあとで記録できます）"));
+    }
+
+    function handleDeleteInn(id) {
+      if (!id) return;
+      const now = Date.now();
+      // Keep only a tiny "tombstone" so other devices learn about the deletion
+      // (and the note contents are really erased).
+      const tombstone = { id, deleted: true, schemaVersion: SCHEMA_VERSION, updatedAt: now };
+      upsertLocal(tombstone);
+      saveLocalCache(allInns);
+      renderDashboard();
+      cloudWrite(id, tombstone, false);
+
+      closeOverlay("confirmDeleteModal");
+      pendingDeleteId = "";
+      closeFormModal();
+      closeWishModal();
+      showToast("記録を削除しました");
+    }
+
+
+    // =====================================================================
+    //  友達に送る（リンク）・受け取る・行きたいリスト
+    // =====================================================================
+    function loadSharePref() {
+      let saved = {};
+      try { saved = JSON.parse(lsGet(SHARE_PREF_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+      sharePref = { ...DEFAULT_SHARE_PREF };
+      for (const k of Object.keys(DEFAULT_SHARE_PREF)) if (typeof saved[k] === "boolean") sharePref[k] = saved[k];
+    }
+
+    function b64urlEncode(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function b64urlDecode(str) {
+      let b = String(str).replace(/-/g, "+").replace(/_/g, "/");
+      while (b.length % 4) b += "=";
+      const bin = atob(b);
+      return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    }
+
+    const SAFE_MAP_RE = /^https:\/\/(?:(?:www\.)?google\.[a-z.]{2,10}\/maps|maps\.google\.[a-z.]{2,10}\/|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i;
+    function cleanStr(v, max) {
+      return typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "";
+    }
+
+    // What gets sent: only the parts switched on in the share sheet
+    function buildSharePayload(inn, opt, nick) {
+      const o = { v: 1, from: nick, n: inn.name };
+      if (inn.area) o.a = inn.area;
+      if (inn.roomType) o.rm = inn.roomType;
+      if (opt.map) { const m = resolveGoogleMapUrl(inn); if (m) o.m = m; }
+      if (opt.price && PRICE_BANDS.includes(inn.priceBand)) o.p = inn.priceBand;
+      if (opt.date && inn.stayDate) o.d = inn.stayDate;
+      if (opt.ratings) {
+        o.rt = [inn.ratingOverall, inn.ratingOnsen, inn.ratingFood, inn.ratingRoom, inn.ratingService].map(clampRating);
+        if (inn.repeatIntent) o.rp = inn.repeatIntent;
+      }
+      if (opt.tags && Array.isArray(inn.tags) && inn.tags.length) o.tg = inn.tags;
+      if (opt.highlight && inn.highlight) o.h = inn.highlight;
+      if (opt.food && inn.foodBathMemo) o.f = inn.foodBathMemo;
+      if (opt.next && inn.nextMemo) o.nx = inn.nextMemo;
+      return o;
+    }
+
+    // Anything that arrives through a link is untrusted: keep only known fields, cut lengths, allow only Google Maps links
+    function sanitizeShared(o) {
+      if (!o || typeof o !== "object" || o.v !== 1) return null;
+      const name = cleanStr(o.n, 80);
+      if (!name) return null;
+      const rt = Array.isArray(o.rt) ? o.rt.slice(0, 5).map(clampRating) : [];
+      while (rt.length < 5) rt.push(0);
+      const m = typeof o.m === "string" ? o.m.trim() : "";
+      return {
+        from: cleanStr(o.from, 20) || "友達",
+        name,
+        area: cleanStr(o.a, 80),
+        roomType: cleanStr(o.rm, 80),
+        mapUrl: (m.length <= 1500 && SAFE_MAP_RE.test(m)) ? m : "",
+        ratings: rt,
+        repeatIntent: ["ぜひまた行きたい", "機会があれば", "1回で満足"].includes(o.rp) ? o.rp : "",
+        tags: Array.isArray(o.tg) ? o.tg.map(t => cleanStr(t, 20)).filter(Boolean).slice(0, 12) : [],
+        highlight: cleanStr(o.h, 400),
+        foodBathMemo: cleanStr(o.f, 400),
+        nextMemo: cleanStr(o.nx, 400),
+        stayDate: /^\d{4}-\d{2}-\d{2}$/.test(o.d || "") ? o.d : "",
+        priceBand: PRICE_BANDS.includes(o.p) ? o.p : ""
+      };
+    }
+
+    function shareText(inn, opt) {
+      const mapLink = opt.map ? resolveGoogleMapUrl(inn) : "";
+      const star = (n) => (n > 0 ? `★${n}` : "-");
+      const lines = [`【宿ログ】${inn.name}`];
+      if (opt.date && inn.stayDate) lines.push(`📅 宿泊日：${formatDateWithWeekday(inn.stayDate)}`);
+      if (inn.area) lines.push(`📍 エリア：${inn.area}`);
+      if (inn.roomType) lines.push(`🛏️ 部屋タイプ：${inn.roomType}`);
+      if (opt.price && PRICE_BANDS.includes(inn.priceBand)) lines.push(`💰 予算目安：${inn.priceBand} / 1人`);
+      if (opt.ratings && Number(inn.ratingOverall) + Number(inn.ratingOnsen) + Number(inn.ratingFood) + Number(inn.ratingRoom) + Number(inn.ratingService) > 0) {
+        lines.push(`⭐ 総合満足度：${star(inn.ratingOverall)}（お風呂/サウナ:${star(inn.ratingOnsen)}・食事/酒:${star(inn.ratingFood)}・客室:${star(inn.ratingRoom)}・接客/コスパ:${star(inn.ratingService)}）`);
+        if (inn.repeatIntent) lines.push(`💖 リピート意向：${inn.repeatIntent}`);
+      }
+      if (opt.tags && Array.isArray(inn.tags) && inn.tags.length) lines.push(`🏷️ ポイント：${inn.tags.join(" / ")}`);
+      if (opt.highlight && inn.highlight) lines.push(`✨ ハイライト：${inn.highlight}`);
+      if (opt.food && inn.foodBathMemo) lines.push(`♨️ 風呂・食事・酒：${inn.foodBathMemo}`);
+      if (opt.next && inn.nextMemo) lines.push(`📝 次回メモ：${inn.nextMemo}`);
+      if (mapLink) lines.push(`🗺️ Googleマップ：${mapLink}`);
+      return lines.join("\n");
+    }
+
+    async function sendMessage(title, text) {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text });
+          return true;
+        } catch (err) {
+          if (err && err.name === "AbortError") return false;
+        }
+      }
+      if (await copyToClipboardSafe(text)) {
+        showToast("LINE等に貼れる文章をコピーしました");
+        return true;
+      }
+      showToast("コピーに失敗しました");
+      return false;
+    }
+
+    // ----- the "友達に送る" sheet -----
+    function shareRows(inn) {
+      const hasRating = [inn.ratingOverall, inn.ratingOnsen, inn.ratingFood, inn.ratingRoom, inn.ratingService].some(v => Number(v) > 0);
+      return [
+        hasRating && { key: "ratings", label: "評価（★）" },
+        Array.isArray(inn.tags) && inn.tags.length > 0 && { key: "tags", label: "良かったポイント" },
+        inn.highlight && { key: "highlight", label: "一番良かったハイライト" },
+        inn.foodBathMemo && { key: "food", label: "お風呂・食事・お酒メモ" },
+        { key: "map", label: "Googleマップのリンク" },
+        PRICE_BANDS.includes(inn.priceBand) && { key: "price", label: "予算目安" },
+        inn.stayDate && { key: "date", label: "宿泊日" },
+        inn.nextMemo && { key: "next", label: "次回への教訓", note: "自分用のメモなので、はじめはオフ" }
+      ].filter(Boolean);
+    }
+
+    function switchHtml(key, on, label) {
+      return `<button type="button" role="switch" data-share-key="${key}" aria-checked="${on}" aria-label="${escapeHtml(label)}を送る"
+        class="relative shrink-0 w-12 h-7 rounded-full transition-colors ${on ? "bg-forest" : "bg-[#C9C3B5]"}">
+        <span class="absolute top-[3px] w-[22px] h-[22px] rounded-full bg-paper transition-all" style="left:${on ? 23 : 3}px"></span></button>`;
+    }
+
+    function openShareModal(inn) {
+      shareTarget = inn;
+      loadSharePref();
+      const rows = shareRows(inn);
+      $("shareBody").innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[12px] font-bold tracking-widest text-gold">友達に送る</div>
+            <h2 class="font-serif text-xl font-bold text-forest leading-snug mt-0.5">${escapeHtml(inn.name)}</h2>
+            ${inn.area ? `<div class="text-xs text-[#6B675D] mt-0.5">${escapeHtml(inn.area)}</div>` : ""}
+          </div>
+          <button type="button" aria-label="閉じる" data-close-modal="shareModal"
+            class="shrink-0 w-10 h-10 -mt-1 -mr-2 inline-flex items-center justify-center text-[#6B675D]">${ICONS.close}</button>
+        </div>
+        <div class="text-[13px] font-bold text-forest mt-4 mb-2">送る内容をえらぶ</div>
+        <div class="bg-white border border-borderWarm rounded-2xl overflow-hidden">
+          <div class="flex items-center justify-between px-4 min-h-[48px] border-b border-[#EFEAE0]">
+            <span class="text-sm">宿名・エリア</span><span class="text-xs text-[#6B675D]">いつも含む</span>
+          </div>
+          ${rows.map((r, i) => `
+            <div class="flex items-center justify-between gap-3 px-4 min-h-[50px] ${i < rows.length - 1 ? "border-b border-[#EFEAE0]" : ""}">
+              <span class="flex flex-col py-1.5"><span class="text-sm">${escapeHtml(r.label)}</span>${r.note ? `<span class="text-[11px] text-[#6B675D]">${escapeHtml(r.note)}</span>` : ""}</span>
+              ${switchHtml(r.key, !!sharePref[r.key], r.label)}
+            </div>`).join("")}
+        </div>
+        <div class="mt-4 mb-1">
+          <label for="shareNick" class="block text-xs font-bold text-forest mb-1">友達に表示する名前</label>
+          <input id="shareNick" type="text" maxlength="20" autocomplete="off" placeholder="例：ゆみ" value="${escapeHtml(getNickname())}"
+            class="w-full bg-white border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+        </div>`;
+      $("shareBody").scrollTop = 0;
+      $("shareBody").querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => closeOverlay("shareModal")));
+      openOverlay("shareModal");
+    }
+
+    function currentShareOptions() {
+      const opt = { ...sharePref };
+      document.querySelectorAll("#shareBody [data-share-key]").forEach(b => { opt[b.dataset.shareKey] = b.getAttribute("aria-checked") === "true"; });
+      return opt;
+    }
+
+    async function handleShareSend(withLink) {
+      const inn = shareTarget;
+      if (!inn) return;
+      const opt = currentShareOptions();
+      sharePref = { ...sharePref, ...opt };
+      lsSet(SHARE_PREF_KEY, JSON.stringify(sharePref));
+      const nickEl = $("shareNick");
+      const nick = nickEl ? nickEl.value.trim().slice(0, 20) : getNickname();
+      if (nick) setNickname(nick);
+      let text = shareText(inn, opt);
+      if (withLink) {
+        if (!nick) { showToast("友達に表示する名前を入れてください"); if (nickEl) nickEl.focus(); return; }
+        const link = location.href.split("#")[0] + "#share=" + b64urlEncode(JSON.stringify(buildSharePayload(inn, opt, nick)));
+        text += `\n\n▼ 旅の宿ログで開く（保存もできます）\n${link}`;
+      }
+      const sent = await sendMessage(`${inn.name}｜旅の宿ログ`, text);
+      if (sent) closeOverlay("shareModal");
+    }
+
+    // ----- receiving a friend's inn (the link opens the app with #share=...) -----
+    function friendIdOf(c) { return "fr_" + hash36(`${c.from}|${c.name}|${c.area}`); }
+
+    function checkIncomingShare() {
+      const h = location.hash || "";
+      if (!h.startsWith("#share=")) return;
+      const raw = h.slice(7);
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+      let clean = null;
+      try { clean = sanitizeShared(JSON.parse(b64urlDecode(raw))); } catch (e) { clean = null; }
+      if (!clean) { showToast("共有リンクを読み取れませんでした"); return; }
+      openReceiveModal(clean);
+    }
+
+    function openReceiveModal(c) {
+      pendingShare = c;
+      const mapUrl = c.mapUrl || resolveGoogleMapUrl({ name: c.name, area: c.area });
+      const hasRating = c.ratings.some(v => v > 0);
+      const cell = (label, v, main) => `<div class="flex flex-col gap-0.5"><span class="text-[11px] text-[#6B675D]">${label}</span><span class="text-[15px] font-bold tabular-nums ${main ? "text-gold" : "text-forest"}">${v > 0 ? "★" + v : "–"}</span></div>`;
+      const memo = (head, text) => text ? `<div class="mt-3"><div class="text-xs font-bold text-gold mb-0.5">${head}</div><p class="text-[14px] leading-relaxed whitespace-pre-line">${escapeHtml(text)}</p></div>` : "";
+      $("receiveBody").innerHTML = `
+        <div class="flex items-center gap-2.5 mb-3">
+          <div class="w-9 h-9 rounded-full bg-brass text-white font-bold text-[15px] flex items-center justify-center shrink-0">${escapeHtml(Array.from(c.from)[0] || "友")}</div>
+          <div class="text-sm font-bold text-forest">${escapeHtml(c.from)}さんからお宿が届きました</div>
+        </div>
+        <div class="bg-white border border-borderWarm rounded-2xl p-4">
+          <h2 class="font-serif text-xl font-bold text-forest leading-snug">${escapeHtml(c.name)}</h2>
+          ${c.area ? `<div class="text-xs text-[#6B675D] mt-0.5">${escapeHtml(c.area)}</div>` : ""}
+          ${(c.roomType || c.priceBand) ? `<div class="flex flex-wrap items-center gap-2 mt-2">
+            ${c.roomType ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-goldLight text-[#3E423F] text-xs font-medium"><span class="text-forest/75">${ICONS.shoji}</span>${escapeHtml(c.roomType)}</span>` : ""}
+            ${c.priceBand ? `<span class="text-xs text-[#6B675D]">予算目安 ${escapeHtml(c.priceBand)}/人</span>` : ""}</div>` : ""}
+          ${hasRating ? `<div class="grid grid-cols-5 text-center gap-1 py-2.5 mt-3 border-y border-[#EFEAE0]">
+            ${cell("総合", c.ratings[0], true)}${cell("お風呂", c.ratings[1])}${cell("食事", c.ratings[2])}${cell("客室", c.ratings[3])}${cell("接客", c.ratings[4])}</div>` : ""}
+          ${c.tags.length ? `<div class="flex flex-wrap gap-1.5 mt-3">${c.tags.map(t => `<span class="text-xs text-forest bg-[#EBF0EC] px-2.5 py-1 rounded">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+          ${memo("✦ 一番良かったハイライト", c.highlight)}
+          ${memo("お風呂・食事・お酒メモ", c.foodBathMemo)}
+          ${memo("▸ 次回への教訓・メモ", c.nextMemo)}
+          <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+            class="mt-3.5 flex items-center gap-2 min-h-[44px] px-3 rounded-xl bg-cream text-forest text-[13px] font-bold">${ICONS.mapPin}<span>Googleマップで場所を見る</span></a>
+        </div>`;
+      $("receiveBody").scrollTop = 0;
+      const loggedOut = CLOUD_CONFIGURED && !currentUser && !lsGet(LAST_UID_KEY);
+      $("receiveNote").classList.toggle("hidden", !loggedOut);
+      openOverlay("receiveModal");
+    }
+
+    function closeReceiveModal() {
+      pendingShare = null;
+      closeOverlay("receiveModal");
+    }
+
+    function saveFriendInn(c) {
+      const id = friendIdOf(c);
+      const prev = allInns.find(i => i.id === id);
+      const now = Date.now();
+      const rec = {
+        id, kind: "friend", fromName: c.from, name: c.name, area: c.area, roomType: c.roomType, mapUrl: c.mapUrl,
+        priceBand: c.priceBand, repeatIntent: c.repeatIntent, tags: c.tags,
+        ratingOverall: c.ratings[0], ratingOnsen: c.ratings[1], ratingFood: c.ratings[2], ratingRoom: c.ratings[3], ratingService: c.ratings[4],
+        highlight: c.highlight, foodBathMemo: c.foodBathMemo, nextMemo: c.nextMemo, sharedStayDate: c.stayDate,
+        stayDate: "", status: "friend", deleted: false, schemaVersion: SCHEMA_VERSION,
+        createdAt: (prev && prev.createdAt) || now, receivedAt: now, updatedAt: now
+      };
+      upsertLocal(rec);
+      saveLocalCache(allInns);
+      cloudWrite(id, rec);
+      return rec;
+    }
+
+    function wishExistsFrom(fromInnId) {
+      return !!fromInnId && liveInns().some(i => isWishInn(i) && i.fromInnId === fromInnId);
+    }
+
+    function saveWishFromFriend(f) {
+      // f: a friend record (or the same shape built from a received link)
+      const fromInnId = f.id;
+      if (wishExistsFrom(fromInnId)) return null;
+      const now = Date.now();
+      const id = `wish_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const rec = {
+        id, kind: "wish", name: f.name, area: f.area || "", mapUrl: f.mapUrl || "",
+        wishReason: f.highlight || "", wishSeason: "", priceBand: f.priceBand || "",
+        recommendedBy: `${f.fromName}さん`, fromInnId,
+        stayDate: "", tags: [], status: "wish", deleted: false, schemaVersion: SCHEMA_VERSION,
+        createdAt: now, updatedAt: now
+      };
+      upsertLocal(rec);
+      saveLocalCache(allInns);
+      cloudWrite(id, rec);
+      return rec;
+    }
+
+    function handleReceiveToWish() {
+      const c = pendingShare;
+      if (!c) return;
+      const fake = { id: friendIdOf(c), fromName: c.from, name: c.name, area: c.area, mapUrl: c.mapUrl, highlight: c.highlight, priceBand: c.priceBand };
+      const rec = saveWishFromFriend(fake);
+      closeReceiveModal();
+      activeSection = "wish";
+      renderDashboard();
+      showToast(rec ? "行きたいリストに追加しました" : "すでに行きたいリストにあります");
+    }
+
+    function handleReceiveToFriend() {
+      const c = pendingShare;
+      if (!c) return;
+      saveFriendInn(c);
+      closeReceiveModal();
+      activeSection = "friend";
+      renderDashboard();
+      showToast("友達の宿として保存しました");
+    }
+
+    // ----- 行きたい宿 (wish list) form -----
+    function openWishModal(inn = null, prefill = null) {
+      $("wishForm").reset();
+      hideRakutenList();
+      const src = inn || prefill || {};
+      $("wishEditId").value = inn ? inn.id : "";
+      $("wishName").value = src.name || "";
+      $("wishArea").value = src.area || "";
+      $("wishReason").value = src.wishReason || "";
+      $("wishFrom").value = src.recommendedBy || "";
+      wishSeason = WISH_SEASONS.includes(src.wishSeason) ? src.wishSeason : "";
+      wishPrice = PRICE_BANDS.includes(src.priceBand) ? src.priceBand : "";
+      $("wishSubtitle").textContent = inn ? "EDIT WISH" : "WISH LIST";
+      $("wishTitle").textContent = inn ? "行きたい宿を編集" : "行きたい宿を追加";
+      $("wishConvertArea").classList.toggle("hidden", !inn);
+      $("wishDeleteArea").classList.toggle("hidden", !inn);
+      syncPriceUI();
+      wishDirty = false;
+      $("wishForm").scrollTop = 0;
+      openOverlay("wishModal");
+    }
+
+    function closeWishModal() {
+      hideRakutenList();
+      wishDirty = false;
+      closeOverlay("wishModal");
+    }
+
+    function requestCloseWishModal() {
+      if (wishDirty && !confirm("入力した内容はまだ保存されていません。\n閉じてもよろしいですか？")) return;
+      closeWishModal();
+    }
+
+    function handleSaveWish(e) {
+      e.preventDefault();
+      const name = $("wishName").value.trim();
+      if (!name) { showToast("宿名を入力してください"); return; }
+      const existingId = $("wishEditId").value.trim();
+      const prev = existingId ? allInns.find(i => i.id === existingId) : null;
+      const now = Date.now();
+      const id = existingId || `wish_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const rec = {
+        id, kind: "wish", name,
+        area: $("wishArea").value.trim(),
+        mapUrl: (prev && prev.mapUrl) || "",
+        wishReason: $("wishReason").value.trim(),
+        wishSeason,
+        priceBand: wishPrice,
+        recommendedBy: $("wishFrom").value.trim(),
+        fromInnId: (prev && prev.fromInnId) || "",
+        stayDate: "", tags: [], status: "wish", deleted: false, schemaVersion: SCHEMA_VERSION,
+        createdAt: (prev && prev.createdAt) || now, updatedAt: now
+      };
+      upsertLocal(rec);
+      saveLocalCache(allInns);
+      cloudWrite(id, rec);
+      closeWishModal();
+      activeSection = "wish";
+      renderDashboard();
+      showToast("行きたいリストに保存しました");
+    }
+
+    // ----- sections: 宿ログ / 行きたい / 友達から -----
+    function applySectionChrome(wishCount, friendCount) {
+      const stay = activeSection === "stay";
+      $("stayControls").classList.toggle("hidden", !stay);
+      $("sortWrap").classList.toggle("hidden", !stay);
+      $("resetFilterBtn").classList.toggle("hidden", !stay);
+      $("fabWrap").classList.toggle("hidden", activeSection === "friend");
+      $("fabLabel").textContent = activeSection === "wish" ? "行きたい宿を追加" : "宿を追加";
+      $("searchInput").placeholder = stay ? "宿名・エリア・感想で検索" : "宿名・エリアで検索";
+      $("wishCount").textContent = wishCount > 0 ? wishCount : "";
+      $("friendCount").textContent = friendCount > 0 ? friendCount : "";
+      document.querySelectorAll(".section-tab").forEach(b => {
+        const on = b.dataset.section === activeSection;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    function avatarColor(name) {
+      const colors = ["#B89758", "#5E7F6E", "#8C4A32", "#4F6D8A", "#7A6A9A"];
+      return colors[parseInt(hash36(name || ""), 36) % colors.length];
+    }
+
+    function renderOtherSection(wishes, friends) {
+      const isWish = activeSection === "wish";
+      const q = searchQuery.trim().toLowerCase();
+      const src = isWish ? wishes : friends;
+      const list = src.filter(inn => {
+        if (!q) return true;
+        const blob = [inn.name, inn.area, inn.wishReason, inn.recommendedBy, inn.wishSeason, inn.fromName, inn.highlight, ...(inn.tags || [])].join(" ").toLowerCase();
+        return blob.includes(q);
+      }).sort((a, b) => (Number(isWish ? b.createdAt : b.receivedAt) || 0) - (Number(isWish ? a.createdAt : a.receivedAt) || 0));
+
+      const listEl = $("innList");
+      const emptyEl = $("emptyState");
+      if (list.length === 0) {
+        listEl.innerHTML = "";
+        if (src.length === 0) {
+          $("emptyTitle").textContent = isWish ? "行きたい宿はまだありません" : "友達から届いた宿はまだありません";
+          $("emptyText").textContent = isWish
+            ? "右下のボタンから、行ってみたい宿を登録できます。"
+            : "友達が送ってくれたリンクを開くと、ここに保存できます。";
+        } else {
+          $("emptyTitle").textContent = "該当するお宿がありません";
+          $("emptyText").textContent = "検索のことばを変えてみてください。";
+        }
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+      listEl.innerHTML = list.map(inn => isWish ? wishCardHtml(inn) : friendCardHtml(inn)).join("");
+    }
+
+    function wishCardHtml(inn) {
+      const idAttr = escapeHtml(inn.id);
+      const mapUrl = resolveGoogleMapUrl(inn);
+      const season = inn.wishSeason ? (inn.wishSeason === "いつでも" ? "いつでも" : `${inn.wishSeason}に行きたい`) : "";
+      const badge = inn.recommendedBy
+        ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#EFE6D2] text-[#6E5226] max-w-[60%] truncate">${escapeHtml(inn.recommendedBy)}のおすすめ</span>`
+        : `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#EBF0EC] text-forest">自分で追加</span>`;
+      const metaParts = [inn.area, season, priceLabel(inn)].filter(Boolean);
+      const mapBtn = mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 rounded-xl border border-borderWarm bg-white text-xs font-medium text-forest">${ICONS.mapPin}<span>地図</span></a>` : "";
+      return `
+        <article data-open-inn="${idAttr}" class="bg-paper rounded-xl border border-borderWarm p-5 cursor-pointer">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="min-w-0 truncate text-xs text-[#6B675D]">${escapeHtml(metaParts.join(" · ") || "エリア未設定")}</span>
+            ${badge}
+          </div>
+          <h2 class="font-serif text-[17px] font-bold text-forest leading-snug mb-2"><span class="text-[#B3382B]" aria-hidden="true">✦</span> ${escapeHtml(inn.name)}</h2>
+          ${inn.wishReason ? `<p class="text-[13px] text-[#353836] leading-relaxed mb-3 line-clamp-3">${escapeHtml(inn.wishReason)}</p>` : ""}
+          <div class="flex items-center gap-2 pt-2.5 border-t border-[#EAE4D7]">
+            <button type="button" data-action="wish-convert" data-id="${idAttr}"
+              class="flex-1 min-h-[44px] rounded-xl bg-forest text-white text-[13px] font-bold active:scale-[0.99] transition">泊まった！に変更</button>
+            ${mapBtn}
+          </div>
+        </article>`;
+    }
+
+    function friendCardHtml(inn) {
+      const idAttr = escapeHtml(inn.id);
+      const mapUrl = resolveGoogleMapUrl(inn);
+      const from = inn.fromName || "友達";
+      const d = new Date(Number(inn.receivedAt) || Date.now());
+      const overall = Number(inn.ratingOverall) || 0;
+      const axes = [["湯", inn.ratingOnsen], ["食", inn.ratingFood], ["室", inn.ratingRoom], ["接", inn.ratingService]]
+        .filter(([, v]) => Number(v) > 0).map(([l, v]) => `${l} ${Number(v)}`);
+      const tags = Array.isArray(inn.tags) ? inn.tags : [];
+      const added = wishExistsFrom(inn.id);
+      const memoText = inn.highlight || inn.foodBathMemo || "";
+      const metaBits = [inn.area, priceLabel(inn)].filter(Boolean);
+      const mapBtn = mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-1 min-h-[44px] px-3.5 rounded-xl border border-borderWarm bg-white text-xs font-medium text-forest">${ICONS.mapPin}<span>地図</span></a>` : "";
+      return `
+        <article class="bg-paper rounded-xl border border-borderWarm p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-[26px] h-[26px] rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0" style="background:${avatarColor(from)}">${escapeHtml(Array.from(from)[0] || "友")}</span>
+            <span class="min-w-0 flex-1 truncate text-xs text-[#6B675D]">${escapeHtml(from)}さんから · ${d.getMonth() + 1}/${d.getDate()}</span>
+            ${overall > 0 ? `<span class="shrink-0 font-serif text-sm font-bold text-gold tabular-nums">★ ${overall.toFixed(1)}</span>` : ""}
+          </div>
+          <h2 class="font-serif text-[17px] font-bold text-forest leading-snug">${escapeHtml(inn.name)}</h2>
+          ${metaBits.length ? `<div class="text-xs text-[#6B675D] mt-0.5">${escapeHtml(metaBits.join(" · "))}</div>` : ""}
+          ${axes.length ? `<div class="text-[11.5px] text-[#6B675D] tabular-nums mt-1.5">${axes.join(" / ")}</div>` : ""}
+          ${memoText ? `<p class="text-[13px] text-[#353836] leading-relaxed mt-2.5 line-clamp-3"><span class="text-gold font-bold mr-1">✦</span>${escapeHtml(memoText)}</p>` : ""}
+          ${tags.length ? `<div class="flex flex-wrap gap-1.5 mt-2.5">${tags.slice(0, 3).map(t => `<span class="text-[11.5px] text-forest bg-[#EBF0EC] px-2 py-0.5 rounded">${escapeHtml(t)}</span>`).join("")}${tags.length > 3 ? `<span class="text-[11.5px] text-[#6B675D] py-0.5">+${tags.length - 3}</span>` : ""}</div>` : ""}
+          <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-[#EAE4D7]">
+            ${added
+              ? `<span class="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-goldLight text-[#5F4720] text-[13px] font-bold">行きたいに追加済み</span>`
+              : `<button type="button" data-action="friend-wish" data-id="${idAttr}" class="flex-1 min-h-[44px] rounded-xl bg-forest text-white text-[13px] font-bold active:scale-[0.99] transition"><span class="text-[#F6DFB6]" aria-hidden="true">✦</span> 行きたいに追加</button>`}
+            <button type="button" data-action="friend-stay" data-id="${idAttr}" class="min-h-[44px] px-3 rounded-xl border border-borderWarm bg-white text-forest text-[13px] font-bold">私も泊まった</button>
+            ${mapBtn}
+          </div>
+          <div class="text-right mt-1"><button type="button" data-action="friend-delete" data-id="${idAttr}" class="text-[11.5px] text-[#6B675D] underline min-h-[36px] px-2">削除</button></div>
+        </article>`;
+    }
+
+
+    // --- 8. Render Dashboard ---
+    function renderYearTabs(all) {
+      const years = [...new Set(all.map(yearOf).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+      if (activeYear !== "all" && !years.includes(activeYear)) activeYear = "all";
+      const el = document.getElementById("yearTabs");
+      if (years.length === 0) {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+        return;
+      }
+      el.classList.remove("hidden");
+      const mk = (val, label) => `<button type="button" data-year="${val}" aria-pressed="${val === activeYear}"
+          class="year-tab${val === activeYear ? " active" : ""}">${label}</button>`;
+      el.innerHTML = mk("all", "すべて") + years.map(y => mk(y, `${y}年`)).join("");
+    }
+
+    function applyFilterTabStyles() {
+      document.querySelectorAll(".filter-tab").forEach(tab => {
+        const on = tab.dataset.filter === activeFilter;
+        tab.classList.toggle("active", on);
+        tab.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    function renderDashboard() {
+      const all = liveInns();
+      const everything = all.filter(isStayInn);   // header numbers & year tabs follow stays only
+      const wishes = all.filter(isWishInn);
+      const friends = all.filter(isFriendInn);
+      renderYearTabs(everything);
+
+      // Everything below (header numbers, tab counts, list) follows the selected year
+      const scope = activeYear === "all" ? everything : everything.filter(i => yearOf(i) === activeYear);
+      const recorded = scope.filter(isRecordedInn);
+      const pending = scope.filter(i => !isRecordedInn(i));
+      const repeat = recorded.filter(i => i.repeatIntent === "ぜひまた行きたい");
+
+      // The "予定・記録待ち" tab only exists while something is waiting
+      const pendingTab = document.querySelector(".filter-tab[data-filter='pending']");
+      pendingTab.classList.toggle("hidden", pending.length === 0);
+      if (pending.length === 0 && activeFilter === "pending") activeFilter = "all";
+      applyFilterTabStyles();
+
+      document.getElementById("statYearLabel").textContent = activeYear === "all" ? "累計宿泊" : `${activeYear}年の宿泊`;
+      document.getElementById("headerWatermark").textContent = activeYear === "all" ? "宿ログ" : activeYear;
+
+      // Summary Metrics: 累計宿泊 = stays whose date is already past
+      const today = todayLocal();
+      document.getElementById("statRecordedCount").textContent =
+        scope.filter(i => i.stayDate && i.stayDate < today).length;
+      const rated = recorded.filter(i => Number(i.ratingOverall) > 0);
+      if (rated.length > 0) {
+        const avg = rated.reduce((s, x) => s + Number(x.ratingOverall), 0) / rated.length;
+        document.getElementById("statAvgRating").textContent = avg.toFixed(1);
+      } else {
+        document.getElementById("statAvgRating").textContent = "-";
+      }
+      document.getElementById("statRepeatCount").textContent = repeat.length;
+
+      // Filter Counts
+      document.querySelector(".count-all").textContent = scope.length;
+      document.querySelector(".count-pending").textContent = pending.length;
+      document.querySelector(".count-repeat").textContent = repeat.length;
+
+      applySectionChrome(wishes.length, friends.length);
+      if (activeSection !== "stay") { renderOtherSection(wishes, friends); return; }
+      $("emptyTitle").textContent = "該当するお宿がありません";
+      $("emptyText").textContent = "条件を変えるか、右下のボタンから宿を追加してください。";
+
+      // Filter & Search
+      const q = searchQuery.trim().toLowerCase();
+      let list = scope.filter(inn => {
+        const rec = isRecordedInn(inn);
+        if (activeFilter === "pending" && rec) return false;
+        if (activeFilter === "recorded" && !rec) return false;
+        if (activeFilter === "repeat" && (!rec || inn.repeatIntent !== "ぜひまた行きたい")) return false;
+
+        if (q) {
+          const blob = [
+            inn.name,
+            inn.area,
+            inn.roomType,
+            inn.repeatIntent,
+            inn.highlight,
+            inn.foodBathMemo,
+            inn.nextMemo,
+            ...(inn.tags || [])
+          ].join(" ").toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Sort
+      list.sort((a, b) => {
+        if (sortMode === "dateAsc") {
+          return (a.stayDate || "9999").localeCompare(b.stayDate || "9999");
+        }
+        if (sortMode === "ratingDesc") {
+          const diff = (Number(b.ratingOverall) || 0) - (Number(a.ratingOverall) || 0);
+          if (diff !== 0) return diff;
+        }
+        return (b.stayDate || "").localeCompare(a.stayDate || "");
+      });
+
+      const listEl = document.getElementById("innList");
+      const emptyEl = document.getElementById("emptyState");
+
+      if (list.length === 0) {
+        listEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+
+      listEl.innerHTML = list.map(inn => {
+        const isRecorded = isRecordedInn(inn);
+        const upcoming = isUpcomingInn(inn);
+        const mapUrl = resolveGoogleMapUrl(inn);
+        const idAttr = escapeHtml(inn.id);
+
+        const metaText = `${formatDateDots(inn.stayDate)}${inn.area ? " · " + inn.area : ""}`;
+        const roomPill = inn.roomType
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-goldLight text-[#3E423F] text-[11.5px] font-medium max-w-full">
+               <span class="text-forest/75">${ICONS.shoji}</span><span class="min-w-0 break-words">${escapeHtml(inn.roomType)}</span>
+             </span>`
+          : "";
+        const priceTxt = priceLabel(inn) ? `<span class="text-[11.5px] text-[#6B675D]">${escapeHtml(priceLabel(inn))}</span>` : "";
+        const mapBtn = mapUrl
+          ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3.5 rounded-lg border border-borderWarm bg-white text-xs font-medium text-forest">
+               ${ICONS.mapPin}<span>地図</span></a>`
+          : "";
+        const shareBtn = `<button type="button" data-action="share" data-id="${idAttr}" aria-label="共有"
+               class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-borderWarm bg-white text-[#585C59]">${ICONS.share}</button>`;
+
+        // ----- not yet written up: dashed card, taps straight into the form -----
+        if (!isRecorded) {
+          const badge = upcoming
+            ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#EFE6D2] text-[#6E5226]">宿泊予定</span>`
+            : `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#F3E4DD] text-kaki">記録待ち</span>`;
+          return `
+            <article data-open-inn="${idAttr}" class="bg-paper rounded-xl border border-dashed border-gold/60 p-5 cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="min-w-0 truncate text-xs text-[#6B675D] tabular-nums">${escapeHtml(metaText)}</span>
+                ${badge}
+              </div>
+              <h2 class="font-serif text-[17px] font-bold text-forest leading-snug mb-2">${escapeHtml(inn.name)}</h2>
+              ${(roomPill || priceTxt) ? `<div class="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">${roomPill}${priceTxt}</div>` : ""}
+              <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[#EAE4D7]">
+                <button type="button" data-action="edit" data-id="${idAttr}"
+                  class="inline-flex items-center gap-1.5 min-h-[40px] text-[13px] font-bold text-gold">
+                  ${ICONS.brush}<span>${upcoming ? "タップして予定を編集" : "タップして感想を記録"}</span>
+                </button>
+                <div class="flex items-center gap-2">${mapBtn}${shareBtn}</div>
+              </div>
+            </article>`;
+        }
+
+        // ----- written-up card: taps open the detail sheet -----
+        const overall = Number(inn.ratingOverall) || 0;
+        const overallHtml = overall > 0
+          ? `<span class="shrink-0 font-serif text-sm font-bold text-gold tabular-nums">★ ${overall.toFixed(1)}</span>`
+          : "";
+        const repeatBadge = inn.repeatIntent === "ぜひまた行きたい"
+          ? `<span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-terracotta text-[#FBF8F1] tracking-wide"><span class="text-[10px] text-[#F6DFB6]">✦</span>ぜひまた行きたい</span>`
+          : (inn.repeatIntent
+              ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-goldLight text-[#5F4720]">${escapeHtml(inn.repeatIntent)}</span>`
+              : "");
+
+        const axes = [["湯", inn.ratingOnsen], ["食", inn.ratingFood], ["室", inn.ratingRoom], ["接", inn.ratingService]]
+          .filter(([, v]) => Number(v) > 0)
+          .map(([l, v]) => `${l} ${Number(v)}`);
+        const axesHtml = axes.length
+          ? `<span class="tabular-nums text-[11.5px] text-[#6B675D]">${axes.join(" / ")}</span>`
+          : "";
+
+        const memoText = inn.highlight || inn.foodBathMemo || inn.nextMemo || "";
+        const memoMark = inn.highlight ? `<span class="text-gold font-bold mr-1">✦</span>`
+          : (inn.foodBathMemo ? `<span class="inline-block align-[-2px] mr-1 text-forest/80">${ICONS.sake}</span>` : `<span class="text-kaki font-bold mr-1">▸</span>`);
+        const memoHtml = memoText
+          ? `<p class="text-[13px] text-[#353836] leading-relaxed pt-2.5 mt-3 border-t border-[#EAE4D7] line-clamp-2">${memoMark}${escapeHtml(memoText)}</p>`
+          : "";
+
+        const tags = Array.isArray(inn.tags) ? inn.tags : [];
+        const tagsHtml = tags.length
+          ? `<div class="flex flex-wrap gap-1.5 min-w-0">
+               ${tags.slice(0, 2).map(t => `<span class="text-[11.5px] text-forest bg-[#EBF0EC] px-2 py-0.5 rounded">${escapeHtml(t)}</span>`).join("")}
+               ${tags.length > 2 ? `<span class="text-[11.5px] text-[#6B675D] py-0.5">+${tags.length - 2}</span>` : ""}
+             </div>`
+          : `<div></div>`;
+
+        return `
+          <article data-open-inn="${idAttr}" class="bg-paper rounded-xl border border-borderWarm p-5 cursor-pointer transition active:border-forest/50">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="min-w-0 truncate text-xs text-[#6B675D] tabular-nums">${escapeHtml(metaText)}</span>
+              ${repeatBadge}
+            </div>
+            <div class="flex items-start justify-between gap-3 mb-2">
+              <h2 class="font-serif text-[17px] font-bold text-forest leading-snug">${escapeHtml(inn.name)}</h2>
+              ${overallHtml}
+            </div>
+            ${(roomPill || priceTxt || axesHtml) ? `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">${roomPill}${priceTxt}${axesHtml}</div>` : ""}
+            ${memoHtml}
+            <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-[#EAE4D7]">
+              ${tagsHtml}
+              <div class="flex items-center gap-2 shrink-0">${mapBtn}${shareBtn}</div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    // --- Detail sheet (read-only view of one inn) ---
+    function openDetail(id) {
+      const inn = liveInns().find(i => i.id === id);
+      if (!inn) return;
+      const isRecorded = isRecordedInn(inn);
+      const upcoming = isUpcomingInn(inn);
+      const mapUrl = resolveGoogleMapUrl(inn);
+
+      const badge = inn.repeatIntent === "ぜひまた行きたい"
+        ? `<span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-terracotta text-[#FBF8F1]"><span class="text-[10px] text-[#F6DFB6]">✦</span>ぜひまた行きたい</span>`
+        : (inn.repeatIntent
+            ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-goldLight text-[#5F4720]">${escapeHtml(inn.repeatIntent)}</span>`
+            : (!isRecorded ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#EFE6D2] text-[#6E5226]">${upcoming ? "宿泊予定" : "記録待ち"}</span>` : ""));
+
+      const roomPillSpan = inn.roomType
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-goldLight text-[#3E423F] text-xs font-medium">
+             <span class="text-forest/75">${ICONS.shoji}</span><span class="min-w-0 break-words">${escapeHtml(inn.roomType)}</span></span>`
+        : "";
+      const priceSpan = priceLabel(inn) ? `<span class="text-xs text-[#6B675D]">${escapeHtml(priceLabel(inn))}</span>` : "";
+      const roomPill = (roomPillSpan || priceSpan)
+        ? `<div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">${roomPillSpan}${priceSpan}</div>` : "";
+
+      const rate = (label, icon, v, main) => {
+        const n = Number(v) || 0;
+        return `<div class="flex flex-col items-center gap-1">
+          <span class="${main ? "text-gold" : "text-forest/80"} [&>svg]:w-5 [&>svg]:h-5">${icon}</span>
+          <span class="text-[11px] text-[#6B675D]">${label}</span>
+          <span class="font-bold text-sm tabular-nums ${main ? "text-gold" : "text-forest"}">${n > 0 ? "★" + n : "–"}</span>
+        </div>`;
+      };
+      const ratingsHtml = isRecorded
+        ? `<div class="grid grid-cols-5 gap-1 text-center py-3 mt-4 border-y border-borderWarm">
+             ${rate("総合", ICONS.star, inn.ratingOverall, true)}
+             ${rate("お風呂", ICONS.bath, inn.ratingOnsen)}
+             ${rate("食事", ICONS.sake, inn.ratingFood)}
+             ${rate("客室", ICONS.shoji, inn.ratingRoom)}
+             ${rate("接客", ICONS.fan, inn.ratingService)}
+           </div>`
+        : "";
+
+      const tags = Array.isArray(inn.tags) ? inn.tags : [];
+      const tagsHtml = tags.length
+        ? `<div class="flex flex-wrap gap-1.5 mt-3.5">${tags.map(t => `<span class="text-xs text-forest bg-[#EBF0EC] px-2.5 py-1 rounded">${escapeHtml(t)}</span>`).join("")}</div>`
+        : "";
+
+      const memo = (headHtml, text) => `
+        <div class="pt-3 mt-3 border-t border-[#EAE4D7] first:mt-0 first:pt-0 first:border-t-0">
+          <div class="flex items-center gap-1.5 text-xs font-bold mb-1">${headHtml}</div>
+          <p class="text-[14px] leading-relaxed text-[#232624] whitespace-pre-line">${escapeHtml(text)}</p>
+        </div>`;
+      const memos = [];
+      if (inn.highlight) memos.push(memo(`<span class="text-gold">✦</span><span class="text-gold">一番良かったハイライト</span>`, inn.highlight));
+      if (inn.foodBathMemo) memos.push(memo(`<span class="text-forest">${ICONS.sake}</span><span class="text-forest">お風呂・食事・お酒メモ</span>`, inn.foodBathMemo));
+      if (inn.nextMemo) memos.push(memo(`<span class="text-kaki">▸</span><span class="text-kaki">次回への教訓・メモ</span>`, inn.nextMemo));
+      const memosHtml = memos.length
+        ? `<div class="mt-4">${memos.join("")}</div>`
+        : `<p class="mt-5 text-sm text-[#6B675D] leading-relaxed">${isRecorded ? "メモはまだありません。" : (upcoming ? "宿泊予定です。泊まったあとに感想を記録できます。" : "まだ感想が記録されていません。")}</p>`;
+
+      $("detailBody").innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6B675D] tabular-nums">
+              <span>${escapeHtml(formatDateDots(inn.stayDate))}${inn.area ? " · " + escapeHtml(inn.area) : ""}</span>
+              ${badge}
+            </div>
+            <h2 class="font-serif text-xl font-bold text-forest leading-snug mt-1.5">${escapeHtml(inn.name)}</h2>
+          </div>
+          <button type="button" aria-label="閉じる" data-close-modal="detailModal"
+            class="shrink-0 w-10 h-10 -mt-1 -mr-2 inline-flex items-center justify-center text-[#6B675D]">${ICONS.close}</button>
+        </div>
+        ${roomPill}
+        ${ratingsHtml}
+        ${tagsHtml}
+        ${memosHtml}`;
+
+      $("detailFooter").innerHTML = `
+        <button type="button" id="detailEditBtn" data-id="${escapeHtml(inn.id)}"
+          class="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-forest text-white text-sm font-bold active:scale-[0.99] transition">
+          ${ICONS.brush}<span>${isRecorded ? "この記録を編集する" : (upcoming ? "予定を編集する" : "感想を記録する")}</span>
+        </button>
+        ${mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 rounded-xl border border-borderWarm bg-white text-forest text-sm font-medium">${ICONS.mapPin}<span>Googleマップ</span></a>` : ""}`;
+
+      $("detailBody").scrollTop = 0;
+      $("detailBody").querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => closeOverlay("detailModal")));
+      $("detailEditBtn").addEventListener("click", () => {
+        closeOverlay("detailModal");
+        openFormModal(inn);
+      });
+      const sheet = $("detailSheet");
+      sheet.classList.remove("sheet-in");
+      void sheet.offsetWidth;
+      sheet.classList.add("sheet-in");
+      openOverlay("detailModal");
+    }
+
+
+    // --- 9. Export / Import Handlers ---
+    function exportJsonString() {
+      return JSON.stringify(liveInns(), null, 2);
+    }
+
+    async function handleExportCopy() {
+      if (await copyToClipboardSafe(exportJsonString())) {
+        markBackupDone();
+        showToast("バックアップ用JSONをコピーしました");
+      } else {
+        showToast("コピーに失敗しました");
+      }
+    }
+
+    // On iPhone the share sheet lets you pick "ファイルに保存"; elsewhere fall back to a normal download.
+    async function handleExportFile() {
+      const json = exportJsonString();
+      const fileName = `tabi_yado_log_${todayLocal()}.json`;
+      try {
+        const file = new File([json], fileName, { type: "application/json" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "旅の宿ログ バックアップ" });
+          markBackupDone();
+          showToast("バックアップを保存しました");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.warn("File share failed, falling back to download:", err);
+      }
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      markBackupDone();
+      showToast("JSONファイルを保存しました");
+    }
+
+    function sanitizeId(raw) {
+      // Firestore document ids can't contain "/" – keep ids to a safe alphabet
+      return String(raw || "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100);
+    }
+    function clampRating(n) {
+      return Math.min(5, Math.max(0, Math.round(Number(n) || 0)));
+    }
+
+    function handleImportJson() {
+      const raw = $("importJsonInput").value.trim();
+      if (!raw) {
+        showToast("JSONデータを貼り付けてください");
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (err) {
+        console.error("JSON import error:", err);
+        showToast("JSONの形式が正しくありません");
+        return;
+      }
+
+      const items = Array.isArray(parsed) ? parsed : [parsed];
+      const now = Date.now();
+      let importedCount = 0;
+
+      for (const item of items) {
+        if (!item || typeof item !== "object" || item.deleted === true || !item.name) continue;
+        const id = sanitizeId(item.id) || `inn_${now}_${Math.random().toString(36).slice(2, 6)}`;
+        const normalized = {
+          id,
+          name: String(item.name).trim(),
+          stayDate: /^\d{4}-\d{2}-\d{2}$/.test(item.stayDate || "") ? item.stayDate : "",
+          area: String(item.area || ""),
+          roomType: String(item.roomType || ""),
+          mapUrl: extractValidUrl(item.mapUrl || ""),
+          ratingOverall: clampRating(item.ratingOverall),
+          ratingOnsen: clampRating(item.ratingOnsen),
+          ratingFood: clampRating(item.ratingFood),
+          ratingRoom: clampRating(item.ratingRoom),
+          ratingService: clampRating(item.ratingService),
+          repeatIntent: String(item.repeatIntent || ""),
+          tags: Array.isArray(item.tags) ? item.tags.filter(t => typeof t === "string") : [],
+          highlight: String(item.highlight || ""),
+          foodBathMemo: String(item.foodBathMemo || ""),
+          nextMemo: String(item.nextMemo || ""),
+          priceBand: PRICE_BANDS.includes(item.priceBand) ? item.priceBand : "",
+          kind: ["wish", "friend"].includes(item.kind) ? item.kind : "stay",
+          status: "pending",
+          deleted: false,
+          schemaVersion: SCHEMA_VERSION,
+          createdAt: Number(item.createdAt) || now,
+          updatedAt: now
+        };
+        if (normalized.kind === "wish") {
+          normalized.wishReason = String(item.wishReason || "");
+          normalized.wishSeason = WISH_SEASONS.includes(item.wishSeason) ? item.wishSeason : "";
+          normalized.recommendedBy = String(item.recommendedBy || "");
+          normalized.fromInnId = String(item.fromInnId || "");
+        } else if (normalized.kind === "friend") {
+          normalized.fromName = String(item.fromName || "友達");
+          normalized.sharedStayDate = /^\d{4}-\d{2}-\d{2}$/.test(item.sharedStayDate || "") ? item.sharedStayDate : "";
+          normalized.receivedAt = Number(item.receivedAt) || now;
+        }
+        // New-style room fields only when the backup has them (Firestore rejects undefined values)
+        if ("roomStyle" in item || "roomBaths" in item || "roomNote" in item) {
+          normalized.roomStyle = ROOM_STYLES.includes(item.roomStyle) ? item.roomStyle : "";
+          normalized.roomBaths = Array.isArray(item.roomBaths) ? item.roomBaths.filter(b => ROOM_BATHS.includes(b)) : [];
+          normalized.roomNote = String(item.roomNote || "");
+          normalized.roomType = composeRoomType(normalized.roomStyle, normalized.roomBaths, normalized.roomNote);
+        }
+        if (normalized.kind === "stay") {
+          normalized.status = isRecordedInn(normalized) ? "recorded" : "pending";
+        } else {
+          normalized.stayDate = "";
+          normalized.status = normalized.kind;
+        }
+        upsertLocal(normalized);
+        cloudWrite(id, normalized);
+        importedCount++;
+      }
+
+      if (importedCount === 0) {
+        showToast("有効なお宿データが見つかりませんでした");
+        return;
+      }
+
+      saveLocalCache(allInns);
+      renderDashboard();
+      $("importJsonInput").value = "";
+      showToast(`${importedCount}件のお宿データを取り込みました`);
+    }
+
+    // --- 10. Event Binding ---
+    function bindAllEvents() {
+      buildFormControls();
+      bindRakutenSuggest();
+
+      // Header & Modals
+      $("authStatusBtn").addEventListener("click", openDataModal);
+      $("openPwaGuideBtn").addEventListener("click", () => { closeOverlay("dataModal"); openOverlay("pwaModal"); });
+      $("openDataModalBtn").addEventListener("click", openDataModal);
+
+      document.querySelectorAll("[data-close-modal]").forEach(btn => {
+        btn.addEventListener("click", () => closeOverlay(btn.dataset.closeModal));
+      });
+
+      // Form Modal Open/Close/Save
+      const formEl = $("innForm");
+      $("openAddModalBtn").addEventListener("click", () => {
+        if (activeSection === "wish") openWishModal(null); else openFormModal(null);
+      });
+      $("closeModalBtn").addEventListener("click", requestCloseFormModal);
+      formEl.addEventListener("submit", handleSaveInn);
+      // Anything typed or tapped in the form counts as an unsaved change
+      formEl.addEventListener("input", markDirty);
+      formEl.addEventListener("click", (e) => {
+        if (e.target.closest("[data-room-style],[data-room-bath],[data-cat],[data-tag],[data-repeat],[data-price]")) markDirty();
+      });
+
+      // Map test link: open the map for the name + area typed so far (or the pasted URL)
+      $("mapTestLink").addEventListener("click", (e) => {
+        const url = resolveGoogleMapUrl({
+          name: $("inputName").value.trim(),
+          area: $("inputArea").value.trim(),
+          mapUrl: $("inputMapUrl").value
+        });
+        if (!url) {
+          e.preventDefault();
+          showToast("先に宿名を入力してください");
+          return;
+        }
+        $("mapTestLink").href = url;
+      });
+
+      // Delete Confirmation
+      $("triggerDeleteBtn").addEventListener("click", () => { pendingDeleteId = $("editInnId").value; openOverlay("confirmDeleteModal"); });
+      $("cancelDeleteBtn").addEventListener("click", () => { pendingDeleteId = ""; closeOverlay("confirmDeleteModal"); });
+      $("confirmDeleteBtn").addEventListener("click", () => handleDeleteInn(pendingDeleteId || $("editInnId").value));
+
+      // Sections (宿ログ / 行きたい / 友達から)
+      document.querySelectorAll(".section-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (activeSection === btn.dataset.section) return;
+          activeSection = btn.dataset.section;
+          window.scrollTo({ top: 0 });
+          renderDashboard();
+        });
+      });
+
+      // Wish form
+      const wishFormEl = $("wishForm");
+      wishFormEl.addEventListener("submit", handleSaveWish);
+      wishFormEl.addEventListener("input", () => { wishDirty = true; });
+      wishFormEl.addEventListener("click", (e) => { if (e.target.closest("[data-wish-season],[data-price]")) wishDirty = true; });
+      $("wishCancelBtn").addEventListener("click", requestCloseWishModal);
+      $("wishConvertBtn").addEventListener("click", () => {
+        const inn = allInns.find(i => i.id === $("wishEditId").value);
+        if (!inn) return;
+        closeWishModal();
+        openFormModal(inn);
+      });
+      $("wishDeleteBtn").addEventListener("click", () => {
+        pendingDeleteId = $("wishEditId").value;
+        openOverlay("confirmDeleteModal");
+      });
+
+      // Share & receive
+      $("shareBody").addEventListener("click", (e) => {
+        const sw = e.target.closest("[data-share-key]");
+        if (!sw) return;
+        const on = sw.getAttribute("aria-checked") !== "true";
+        sw.setAttribute("aria-checked", on ? "true" : "false");
+        sw.classList.toggle("bg-forest", on);
+        sw.classList.toggle("bg-[#C9C3B5]", !on);
+        sw.firstElementChild.style.left = on ? "23px" : "3px";
+      });
+      $("shareLinkBtn").addEventListener("click", () => handleShareSend(true));
+      $("shareTextBtn").addEventListener("click", () => handleShareSend(false));
+      $("receiveWishBtn").addEventListener("click", handleReceiveToWish);
+      $("receiveFriendBtn").addEventListener("click", handleReceiveToFriend);
+      $("receiveCloseBtn").addEventListener("click", closeReceiveModal);
+      window.addEventListener("hashchange", checkIncomingShare);
+      $("nickInput").addEventListener("input", (e) => setNickname(e.target.value));
+
+      // Card List Actions (Edit / Share)
+      $("innList").addEventListener("click", (e) => {
+        if (e.target.closest("a")) return; // map links just navigate
+        const btn = e.target.closest("[data-action]");
+        if (btn) {
+          const inn = liveInns().find(i => i.id === btn.dataset.id);
+          if (!inn) return;
+          const act = btn.dataset.action;
+          if (act === "edit") openFormModal(inn);
+          else if (act === "share") openShareModal(inn);
+          else if (act === "wish-convert") openFormModal(inn);
+          else if (act === "friend-wish") {
+            const w = saveWishFromFriend(inn);
+            renderDashboard();
+            showToast(w ? "行きたいリストに追加しました" : "すでに行きたいリストにあります");
+          } else if (act === "friend-stay") {
+            openFormModal(null, { name: inn.name, area: inn.area, mapUrl: inn.mapUrl, priceBand: inn.priceBand });
+          } else if (act === "friend-delete") {
+            pendingDeleteId = inn.id;
+            openOverlay("confirmDeleteModal");
+          }
+          return;
+        }
+        const card = e.target.closest("[data-open-inn]");
+        if (!card) return;
+        const inn = liveInns().find(i => i.id === card.dataset.openInn);
+        if (!inn) return;
+        if (isWishInn(inn)) { openWishModal(inn); return; }
+        // Nothing written yet -> go straight to the form; otherwise show the detail sheet
+        if (isRecordedInn(inn)) openDetail(inn.id);
+        else openFormModal(inn);
+      });
+
+
+      // Search, Filter & Sort
+      const searchEl = document.getElementById("searchInput");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      searchEl.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        clearBtn.classList.toggle("hidden", !searchQuery);
+        renderDashboard();
+      });
+      clearBtn.addEventListener("click", () => {
+        searchQuery = "";
+        searchEl.value = "";
+        clearBtn.classList.add("hidden");
+        renderDashboard();
+      });
+
+      document.getElementById("sortSelect").addEventListener("change", (e) => {
+        sortMode = e.target.value;
+        document.getElementById("sortLabel").textContent = e.target.options[e.target.selectedIndex].text;
+        renderDashboard();
+      });
+
+      document.querySelectorAll(".filter-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          applyFilterTabStyles();
+          renderDashboard();
+        });
+      });
+
+      document.getElementById("yearTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-year]");
+        if (!btn) return;
+        activeYear = btn.dataset.year;
+        renderDashboard();
+      });
+
+      document.getElementById("resetFilterBtn").addEventListener("click", () => {
+        activeFilter = "all";
+        activeYear = "all";
+        searchQuery = "";
+        searchEl.value = "";
+        clearBtn.classList.add("hidden");
+        document.querySelector(".filter-tab[data-filter='all']").click();
+      });
+
+
+      // Account / Data Management Modal Actions
+      $("authForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        handleEmailLogin();
+      });
+      $("emailSignUpBtn").addEventListener("click", handleEmailSignUp);
+      $("resetPasswordBtn").addEventListener("click", handleResetPassword);
+      $("googleSignInBtn").addEventListener("click", handleGoogleLogin);
+      $("signOutBtn").addEventListener("click", handleSignOut);
+
+      $("exportCopyBtn").addEventListener("click", handleExportCopy);
+      $("exportFileBtn").addEventListener("click", handleExportFile);
+      $("importJsonBtn").addEventListener("click", handleImportJson);
+    }
+
+    // --- 11. Boot Sequence ---
+    async function init() {
+      bindAllEvents();
+      if (isStandalone()) $("openPwaGuideBtn").classList.add("hidden");
+
+      // Ask the browser not to evict our data when storage is tight (harmless if refused)
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          const p = navigator.storage.persist();
+          if (p && p.catch) p.catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
+
+      // 1. Show local data instantly
+      let cached = loadCache(LOCAL_ONLY_KEY);
+      // A returning cloud user sees their last known list right away instead of a blank screen
+      const lastUid = lsGet(LAST_UID_KEY);
+      if (CLOUD_CONFIGURED && lastUid) {
+        const userCache = loadCache(CACHE_PREFIX + lastUid);
+        if (userCache.length > 0) cached = userCache;
+      }
+      allInns = cached;
+      renderDashboard();
+      renderSyncUI();
+      setTimeout(maybeRemindBackup, 2500);
+      checkIncomingShare();
+
+      // 2. Cloud (optional)
+      if (!CLOUD_CONFIGURED) return;
+      try {
+        await loadFirebase();
+      } catch (e) {
+        console.warn("Firebase SDK could not be loaded:", e);
+        sdkFailed = true;
+        renderSyncUI();
+        showToast("オフラインのため、端末内の記録を表示しています");
+        return;
+      }
+
+      try {
+        await fb.au.getRedirectResult(fb.auth);
+      } catch (e) {
+        console.warn("Redirect result check:", e);
+      }
+
+      fb.au.onAuthStateChanged(fb.auth, handleAuthChange, (err) => {
+        console.error("Auth state error:", err);
+      });
+    }
+
+    init();
+
+  </script>
+</body>
+</html>
