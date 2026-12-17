@@ -122,6 +122,12 @@
     .filter-tab.active { background: #85673A; color: #fff; }
     .filter-tab .repeat-mark { color: #C0392B; font-size: .85em; margin-right: .25em; }
     .filter-tab.active .repeat-mark { color: #F6DFB6; }
+    .section-tab { flex: 1; min-height: 30px; border-radius: .5rem; font-size: .75rem; font-weight: 700; color: #4A4A45; transition: background-color .15s, color .15s; }
+    .section-tab[data-section="friend"] { flex: 0 0 auto; padding: 0 .85rem; font-weight: 600; }
+    .section-tab.active { background: #1E3A2F; color: #FBF9F5; }
+    .section-tab .wish-mark { color: #B3382B; margin-right: .25em; }
+    .section-tab.active .wish-mark { color: #F6DFB6; }
+    .section-tab .section-count { margin-left: .3em; font-size: .625rem; font-weight: 700; opacity: .85; }
     .year-tab { padding: .5rem .85rem; border-radius: .75rem; font-size: .8125rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; border: 1px solid #DFD8C8; background: #FBF9F5; color: #3E423F; }
     .year-tab.active { background: #1E3A2F; border-color: #1E3A2F; color: #fff; }
 
@@ -235,7 +241,13 @@
   <!-- ==================== STICKY: YEAR / STATUS, SEARCH & SORT ==================== -->
   <div class="sticky z-30 bg-cream/95 backdrop-blur-md border-b border-borderWarm px-4 pt-3 pb-2.5" style="top: var(--safe-top);">
     <div class="max-w-lg mx-auto space-y-2.5">
-      <div class="flex items-center gap-2">
+      <!-- 宿ログ / 行きたい / 友達から -->
+      <div id="sectionTabs" class="flex bg-[#EAE3D3] rounded-[.6rem] p-0.5 gap-0.5" role="group" aria-label="表示の切り替え">
+        <button type="button" data-section="stay" class="section-tab active" aria-pressed="true">宿ログ</button>
+        <button type="button" data-section="wish" class="section-tab" aria-pressed="false"><span class="wish-mark" aria-hidden="true">✦</span>行きたい<span id="wishCount" class="section-count"></span></button>
+        <button type="button" data-section="friend" class="section-tab" aria-pressed="false">友達から<span id="friendCount" class="section-count"></span></button>
+      </div>
+      <div id="stayControls" class="flex items-center gap-2">
         <!-- Year tabs (built from the stay dates) -->
         <div id="yearTabs" class="hidden flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
         <!-- Status: 全件 / 予定 / 再訪 -->
@@ -260,7 +272,7 @@
           <button id="clearSearchBtn" type="button" aria-label="検索をクリア"
             class="hidden flex absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center text-[#6B675D]"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
-        <div class="relative shrink-0 w-[5.25rem] h-[2.6rem] bg-paper border border-borderWarm rounded-xl">
+        <div id="sortWrap" class="relative shrink-0 w-[5.25rem] h-[2.6rem] bg-paper border border-borderWarm rounded-xl">
           <span class="absolute inset-0 flex items-center justify-center gap-1 text-[11.5px] font-medium text-[#585C59] pointer-events-none">
             <span id="sortLabel">新しい順</span>
             <svg class="w-3 h-3 text-[#6B675D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -280,8 +292,8 @@
   <main class="max-w-lg mx-auto px-4 pt-5">
     <div id="emptyState" class="hidden py-14 text-center bg-white rounded-2xl border border-borderWarm p-6 mt-2">
       <div class="text-2xl mb-2 text-brass">✦</div>
-      <p class="font-serif font-bold text-forest text-base mb-1">該当するお宿がありません</p>
-      <p class="text-xs text-gray-500 mb-4">条件を変えるか、右下のボタンから新しいお宿を追加してください。</p>
+      <p id="emptyTitle" class="font-serif font-bold text-forest text-base mb-1">該当するお宿がありません</p>
+      <p id="emptyText" class="text-xs text-gray-500 mb-4">条件を変えるか、右下のボタンから新しいお宿を追加してください。</p>
       <button type="button" id="resetFilterBtn" class="text-xs font-bold text-terracotta underline py-1 px-3">
         フィルターをリセット
       </button>
@@ -291,12 +303,12 @@
   </main>
 
   <!-- ==================== FLOATING ADD BUTTON ==================== -->
-  <div class="fixed inset-x-0 fab-safe px-4 z-30 pointer-events-none">
+  <div id="fabWrap" class="fixed inset-x-0 fab-safe px-4 z-30 pointer-events-none">
     <div class="max-w-lg mx-auto flex justify-end">
       <button id="openAddModalBtn" type="button"
         class="pointer-events-auto flex items-center gap-2 bg-forest hover:bg-forestLight active:scale-95 transition text-white font-bold text-sm px-5 py-3.5 rounded-2xl shadow-lg shadow-black/25">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-        <span>宿を追加</span>
+        <span id="fabLabel">宿を追加</span>
       </button>
     </div>
   </div>
@@ -363,6 +375,12 @@
               </div>
               <input id="inputRoomNote" type="text" placeholder="補足（任意）例：露天風呂付き、山側の角部屋"
                 class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+            </div>
+
+            <!-- Rough price band (optional, per person per night) -->
+            <div>
+              <label class="block text-xs font-bold text-forest mb-1.5">予算目安・1人1泊 <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+              <div id="priceChips" class="grid grid-cols-3 gap-2"></div>
             </div>
 
             <!-- Google Maps: auto link from name + area; manual URL tucked away -->
@@ -475,6 +493,108 @@
     </div>
   </div>
 
+
+  <!-- ==================== WISH LIST (行きたい宿) MODAL ==================== -->
+  <div id="wishModal" role="dialog" aria-modal="true" aria-label="行きたい宿" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div id="wishSheet" class="relative bg-cream w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col" style="max-height: calc(100dvh - var(--safe-top) - 0.5rem);">
+      <div class="flex items-center justify-between px-5 py-4 bg-white border-b border-borderWarm rounded-t-3xl shrink-0">
+        <div>
+          <span id="wishSubtitle" class="text-[11px] font-bold text-terracotta block">WISH LIST</span>
+          <h2 id="wishTitle" class="font-serif text-lg font-bold text-forest">行きたい宿を追加</h2>
+        </div>
+        <button id="wishCancelBtn" type="button" class="px-3 py-2 rounded-xl bg-cream text-gray-700 hover:bg-borderWarm text-xs font-bold">キャンセル</button>
+      </div>
+
+      <form id="wishForm" class="overflow-y-auto overscroll-contain px-5 py-4 space-y-4 flex-1">
+        <input type="hidden" id="wishEditId" />
+        <div class="bg-white p-4 rounded-2xl border border-borderWarm space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1">宿名 <span class="text-terracotta">*</span></label>
+            <div class="relative">
+              <input id="wishName" type="text" required autocomplete="off" placeholder="例：由布院の離れの宿"
+                class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 font-medium focus:outline-none focus:border-forest" />
+              <div id="wishRakutenSuggest" class="hidden absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-borderWarm rounded-xl shadow-lg max-h-72 overflow-y-auto overscroll-contain"></div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1">エリア・住所</label>
+            <input id="wishArea" type="text" placeholder="例：大分県由布市"
+              class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+          </div>
+          <div>
+            <label class="flex items-center text-xs font-bold text-forest mb-1"><span class="text-gold mr-1">✦</span>行きたい理由メモ</label>
+            <textarea id="wishReason" rows="3" placeholder="例：星がきれいらしい。冬の澄んだ時期に行きたい"
+              class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1.5">行きたい時期 <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+            <div id="wishSeasonChips" class="grid grid-cols-5 gap-1.5"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1.5">予算目安・1人1泊 <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+            <div id="wishPriceChips" class="grid grid-cols-3 gap-2"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1">誰のおすすめ？ <span class="text-[11px] font-normal text-[#6B675D]">（任意）</span></label>
+            <input id="wishFrom" type="text" maxlength="30" autocomplete="off" placeholder="例：ゆみさん"
+              class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div id="wishConvertArea" class="hidden">
+          <button id="wishConvertBtn" type="button"
+            class="w-full min-h-[48px] rounded-xl border-2 border-forest bg-white text-forest text-sm font-bold active:scale-[0.99] transition">
+            泊まった！宿ログに記録する
+          </button>
+        </div>
+        <div id="wishDeleteArea" class="hidden pt-1 pb-2 text-center">
+          <button id="wishDeleteBtn" type="button" class="text-xs font-bold text-red-600 underline py-2 px-4">この行きたい宿を削除する</button>
+        </div>
+      </form>
+
+      <div class="px-5 pt-3 footer-safe bg-white border-t border-borderWarm shrink-0">
+        <button id="wishSaveBtn" type="submit" form="wishForm"
+          class="w-full bg-forest hover:bg-forestLight active:scale-[0.99] transition text-white font-bold text-base py-3.5 rounded-2xl shadow-md">
+          保存する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHARE (友達に送る) MODAL ==================== -->
+  <div id="shareModal" role="dialog" aria-modal="true" aria-label="友達に送る" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div class="absolute inset-0" data-close-modal="shareModal"></div>
+    <div id="shareSheet" class="relative bg-paper w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col" style="max-height: calc(100dvh - var(--safe-top) - 1rem);">
+      <div id="shareBody" class="overflow-y-auto overscroll-contain px-5 pt-5 pb-3"></div>
+      <div class="px-5 pt-3 footer-safe border-t border-[#EAE4D7] shrink-0 space-y-2">
+        <button id="shareLinkBtn" type="button"
+          class="w-full min-h-[52px] rounded-2xl bg-forest text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <span class="inline-flex" aria-hidden="true"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg></span>リンクをつくって送る
+        </button>
+        <button id="shareTextBtn" type="button"
+          class="w-full min-h-[44px] rounded-xl border border-borderWarm bg-white text-forest text-[13px] font-bold">文章だけ送る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RECEIVE (友達からのお宿) MODAL ==================== -->
+  <div id="receiveModal" role="dialog" aria-modal="true" aria-label="友達からのお宿" class="fixed inset-0 z-[55] hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div id="receiveSheet" class="relative bg-paper w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col" style="max-height: calc(100dvh - var(--safe-top) - 1rem);">
+      <div id="receiveBody" class="overflow-y-auto overscroll-contain px-5 pt-5 pb-3"></div>
+      <div class="px-5 pt-3 footer-safe border-t border-[#EAE4D7] shrink-0 space-y-2">
+        <button id="receiveWishBtn" type="button"
+          class="w-full min-h-[52px] rounded-2xl bg-forest text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <span class="text-[#F6DFB6]" aria-hidden="true">✦</span>行きたいリストに追加
+        </button>
+        <button id="receiveFriendBtn" type="button"
+          class="w-full min-h-[46px] rounded-xl border border-forest bg-white text-forest text-sm font-bold">友達の宿として保存</button>
+        <button id="receiveCloseBtn" type="button"
+          class="w-full min-h-[40px] text-[13px] font-bold text-[#585C59]">保存しないで閉じる</button>
+        <p id="receiveNote" class="hidden text-[11px] text-[#6B675D] text-center leading-relaxed pb-1">ログインしていないので、この端末にだけ保存されます。</p>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== iOS HOME SCREEN (PWA) GUIDE MODAL ==================== -->
   <div id="pwaModal" role="dialog" aria-modal="true" aria-label="ホーム画面に追加" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-borderWarm">
@@ -574,6 +694,14 @@
         iPhoneのホーム画面に追加する方法を見る
       </button>
 
+      <!-- Name shown to friends -->
+      <div class="mb-4">
+        <label for="nickInput" class="block text-xs font-bold text-forest mb-1">友達に表示する名前</label>
+        <input id="nickInput" type="text" maxlength="20" autocomplete="off" placeholder="例：ゆみ"
+          class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+        <p class="text-[11px] text-gray-500 mt-1">宿を友達に送るとき、「◯◯さんから」と表示されます。</p>
+      </div>
+
       <!-- JSON Export / Share -->
       <div class="space-y-2.5 mb-4">
         <div class="text-xs font-bold text-forest">バックアップ書き出し・同行者へ送る</div>
@@ -664,7 +792,12 @@
     const LAST_UID_KEY = "tabi_yado_log_last_uid_v2";
     const LAST_BACKUP_KEY = "tabi_yado_log_last_backup_v2";
     const BACKUP_REMIND_DAYS = 30;
-    const MODAL_IDS = ["formModal", "detailModal", "pwaModal", "dataModal", "confirmDeleteModal"];
+    const MODAL_IDS = ["formModal", "detailModal", "wishModal", "shareModal", "receiveModal", "pwaModal", "dataModal", "confirmDeleteModal"];
+    const PRICE_BANDS = ["〜2万円", "2〜4万円", "4万円〜"];       // per person, per night (optional)
+    const WISH_SEASONS = ["春", "夏", "秋", "冬", "いつでも"];
+    const NICK_KEY = "tabi_yado_log_nickname_v1";
+    const SHARE_PREF_KEY = "tabi_yado_log_share_pref_v1";
+    const DEFAULT_SHARE_PREF = { ratings: true, tags: true, highlight: true, food: true, map: true, price: true, date: false, next: false };
 
 
     // Room type is stored in separate fields (roomStyle / roomBaths / roomNote).
@@ -738,16 +871,23 @@
     }
 
     function hideRakutenList() {
-      const box = $("rakutenSuggest");
-      if (!box) return;
-      box.classList.add("hidden");
-      box.innerHTML = "";
+      ["rakutenSuggest", "wishRakutenSuggest"].forEach(id => {
+        const box = $(id);
+        if (!box) return;
+        box.classList.add("hidden");
+        box.innerHTML = "";
+      });
     }
 
     function bindRakutenSuggest() {
       if (!RAKUTEN_ENABLED) return;
-      const input = $("inputName");
-      const box = $("rakutenSuggest");
+      bindRakutenInput("inputName", "rakutenSuggest", "inputArea", "innForm", () => markDirty());
+      bindRakutenInput("wishName", "wishRakutenSuggest", "wishArea", "wishForm", () => { wishDirty = true; });
+    }
+
+    function bindRakutenInput(inputId, boxId, areaId, formId, onPick) {
+      const input = $(inputId);
+      const box = $(boxId);
 
       input.addEventListener("input", () => {
         clearTimeout(rakutenTimer);
@@ -775,15 +915,15 @@
         const item = box._items[Number(btn.dataset.rk)];
         if (!item) return;
         input.value = item.name;
-        if (item.address) $("inputArea").value = item.address;
-        markDirty();
+        if (item.address) $(areaId).value = item.address;
+        onPick();
         rakutenSeq++;
         hideRakutenList();
       });
 
       // Close the list when tapping elsewhere in the form
-      $("innForm").addEventListener("click", (e) => {
-        if (!e.target.closest("#rakutenSuggest") && e.target !== input) hideRakutenList();
+      $(formId).addEventListener("click", (e) => {
+        if (!e.target.closest("#" + boxId) && e.target !== input) hideRakutenList();
       });
       input.addEventListener("keydown", (e) => { if (e.key === "Escape") hideRakutenList(); });
     }
@@ -885,6 +1025,17 @@
     let formTags = new Set();
     let formRoomStyle = "";
     let formRoomBaths = new Set();
+    let formPriceBand = "";
+
+    // 宿ログ / 行きたい / 友達から
+    let activeSection = "stay";
+    let wishSeason = "";
+    let wishPrice = "";
+    let wishDirty = false;
+    let pendingDeleteId = "";
+    let pendingShare = null;      // a friend's inn waiting in the "received" sheet
+    let shareTarget = null;       // the inn being sent
+    let sharePref = { ...DEFAULT_SHARE_PREF };
 
     const $ = (id) => document.getElementById(id);
 
@@ -958,6 +1109,22 @@
 
     function liveInns() {
       return allInns.filter(i => i && !i.deleted);
+    }
+
+    // kind: "stay" (a normal record; older records have no kind) / "wish" (行きたい) / "friend" (友達から)
+    function isStayInn(i) { return !i.kind || i.kind === "stay"; }
+    function isWishInn(i) { return i.kind === "wish"; }
+    function isFriendInn(i) { return i.kind === "friend"; }
+    function stayInns() { return liveInns().filter(isStayInn); }
+    function priceLabel(inn) {
+      return inn && PRICE_BANDS.includes(inn.priceBand) ? `${inn.priceBand}/人` : "";
+    }
+    function getNickname() { return (lsGet(NICK_KEY) || "").trim().slice(0, 20); }
+    function setNickname(v) { lsSet(NICK_KEY, String(v || "").trim().slice(0, 20)); }
+    function hash36(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+      return h.toString(36);
     }
 
     function upsertLocal(rec) {
@@ -1374,7 +1541,7 @@
     }
     function maybeRemindBackup() {
       if (currentUser) return; // cloud users are already backed up
-      const recorded = liveInns().filter(isRecordedInn).length;
+      const recorded = stayInns().filter(isRecordedInn).length;
       if (recorded === 0) return;
       const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
       if (Date.now() - last > BACKUP_REMIND_DAYS * 24 * 3600 * 1000) {
@@ -1471,6 +1638,36 @@
         if (e.key === "Enter") { e.preventDefault(); addCustomTag(); }
       });
 
+      // Rough price band (stay form + wish form)
+      const priceHtml = PRICE_BANDS.map(pb => `
+        <button type="button" data-price="${escapeHtml(pb)}" aria-pressed="false"
+          class="price-btn px-1 py-2.5 rounded-xl border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 text-center transition active:scale-95">${escapeHtml(pb)}</button>`).join("");
+      $("priceChips").innerHTML = priceHtml;
+      $("wishPriceChips").innerHTML = priceHtml;
+      $("priceChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-price]");
+        if (!b) return;
+        formPriceBand = (formPriceBand === b.dataset.price) ? "" : b.dataset.price;
+        syncPriceUI();
+      });
+      $("wishPriceChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-price]");
+        if (!b) return;
+        wishPrice = (wishPrice === b.dataset.price) ? "" : b.dataset.price;
+        wishDirty = true;
+        syncPriceUI();
+      });
+      $("wishSeasonChips").innerHTML = WISH_SEASONS.map(se => `
+        <button type="button" data-season="${escapeHtml(se)}" aria-pressed="false"
+          class="season-btn px-1 py-2.5 rounded-xl border border-borderWarm bg-cream/60 text-xs font-bold text-gray-700 text-center transition active:scale-95">${escapeHtml(se)}</button>`).join("");
+      $("wishSeasonChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-season]");
+        if (!b) return;
+        wishSeason = (wishSeason === b.dataset.season) ? "" : b.dataset.season;
+        wishDirty = true;
+        syncPriceUI();
+      });
+
       // Repeat Buttons
       document.querySelectorAll(".repeat-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -1479,6 +1676,19 @@
           syncTagsAndRepeatUI();
         });
       });
+    }
+
+    function syncPriceUI() {
+      const on = "border-2 border-forest bg-forest text-white";
+      const off = "border border-borderWarm bg-cream/60 text-gray-700";
+      const paint = (sel, attr, cur, cls) => document.querySelectorAll(sel).forEach(btn => {
+        const picked = btn.dataset[attr] === cur;
+        btn.className = `${cls} px-1 py-2.5 rounded-xl text-xs font-bold text-center transition active:scale-95 ${picked ? on : off}`;
+        btn.setAttribute("aria-pressed", picked ? "true" : "false");
+      });
+      paint("#priceChips .price-btn", "price", formPriceBand, "price-btn");
+      paint("#wishPriceChips .price-btn", "price", wishPrice, "price-btn");
+      paint("#wishSeasonChips .season-btn", "season", wishSeason, "season-btn");
     }
 
     function syncRoomChipHighlight() {
@@ -1536,7 +1746,7 @@
     // Chips = built-in list + every tag you ever typed (taken from saved inns, so it syncs across devices)
     function allTagChoices() {
       const count = new Map();
-      for (const inn of liveInns()) {
+      for (const inn of stayInns()) {
         for (const t of (Array.isArray(inn.tags) ? inn.tags : [])) {
           if (typeof t === "string" && t && !GOOD_TAGS.includes(t)) count.set(t, (count.get(t) || 0) + 1);
         }
@@ -1561,12 +1771,16 @@
       formDirty = true;
     }
 
-    function openFormModal(inn = null) {
+    // inn: an existing stay to edit, or a wish (行きたい) to turn into a stay.
+    // prefill: {name, area, mapUrl, priceBand} for a brand-new stay (e.g. "私も泊まった")
+    function openFormModal(inn = null, prefill = null) {
       const formEl = $("innForm");
       formEl.reset();
       hideRakutenList();
+      const fromWish = !!(inn && inn.kind === "wish");
+      if (fromWish) { prefill = inn; }
 
-      if (inn) {
+      if (inn && !fromWish) {
         const rec = isRecordedInn(inn);
         $("modalSubtitle").textContent = rec ? "EDIT RECORD" : (isUpcomingInn(inn) ? "UPCOMING STAY" : "NEW RECORD");
         $("modalTitle").textContent = rec ? "宿泊記録を編集" : (isUpcomingInn(inn) ? "宿泊予定を編集" : "感想を記録する");
@@ -1590,6 +1804,7 @@
         $("inputHighlight").value = inn.highlight || "";
         $("inputFoodBath").value = inn.foodBathMemo || "";
         $("inputNextMemo").value = inn.nextMemo || "";
+        formPriceBand = PRICE_BANDS.includes(inn.priceBand) ? inn.priceBand : "";
 
         formRatings = {
           ratingOverall: Number(inn.ratingOverall) || 0,
@@ -1602,13 +1817,22 @@
         formTags = new Set(Array.isArray(inn.tags) ? inn.tags : []);
         $("deleteArea").classList.remove("hidden");
       } else {
-        $("modalSubtitle").textContent = "ADD NEW INN";
-        $("modalTitle").textContent = "新しい宿を追加";
-        $("editInnId").value = "";
+        $("modalSubtitle").textContent = fromWish ? "FROM WISH LIST" : "ADD NEW INN";
+        $("modalTitle").textContent = fromWish ? "泊まった記録をつける" : "新しい宿を追加";
+        // A wish keeps its id, so saving turns the same record into a stay
+        $("editInnId").value = fromWish ? inn.id : "";
         $("inputDate").value = todayLocal();
         formRoomStyle = "";
         formRoomBaths = new Set();
         $("mapDetails").open = false;
+        formPriceBand = "";
+        if (prefill) {
+          $("inputName").value = prefill.name || "";
+          $("inputArea").value = prefill.area || "";
+          $("inputMapUrl").value = prefill.mapUrl || "";
+          $("mapDetails").open = !!prefill.mapUrl;
+          if (PRICE_BANDS.includes(prefill.priceBand)) formPriceBand = prefill.priceBand;
+        }
 
         formRatings = {
           ratingOverall: 0,
@@ -1624,6 +1848,7 @@
 
       syncRoomChipHighlight();
       syncStarRatingsUI();
+      syncPriceUI();
       renderTagChips();
       formDirty = false;
 
@@ -1658,6 +1883,7 @@
     }
 
     function openDataModal() {
+      $("nickInput").value = getNickname();
       updateBackupInfo();
       renderSyncUI();
       openOverlay("dataModal");
@@ -1683,6 +1909,7 @@
 
       const innRecord = {
         id,
+        kind: "stay",
         name,
         stayDate: $("inputDate").value,
         area: $("inputArea").value.trim(),
@@ -1691,6 +1918,7 @@
         roomNote: $("inputRoomNote").value.trim(),
         roomType: composeRoomType(formRoomStyle, ROOM_BATHS.filter(b => formRoomBaths.has(b)), $("inputRoomNote").value),
         mapUrl: extractValidUrl($("inputMapUrl").value),
+        priceBand: formPriceBand,
         ratingOverall: formRatings.ratingOverall,
         ratingOnsen: formRatings.ratingOnsen,
         ratingFood: formRatings.ratingFood,
@@ -1718,6 +1946,12 @@
       cloudWrite(id, innRecord);
 
       closeFormModal();
+      if (existingObj && existingObj.kind === "wish") {
+        activeSection = "stay";
+        renderDashboard();
+        showToast("宿ログに記録しました");
+        return;
+      }
       showToast(innRecord.status === "recorded"
         ? "宿泊記録を保存しました"
         : (isUpcomingInn(innRecord) ? "宿泊予定として保存しました" : "保存しました（感想はあとで記録できます）"));
@@ -1735,57 +1969,494 @@
       cloudWrite(id, tombstone, false);
 
       closeOverlay("confirmDeleteModal");
+      pendingDeleteId = "";
       closeFormModal();
+      closeWishModal();
       showToast("記録を削除しました");
     }
 
 
-    // One-tap Share Card (navigator.share on iPhone with clipboard fallback)
-    async function shareSingleInn(inn) {
-      const mapLink = resolveGoogleMapUrl(inn);
-      const lines = [
-        `【宿ログ】${inn.name}`,
-        `📅 宿泊日：${formatDateWithWeekday(inn.stayDate)}`,
-      ];
+    // =====================================================================
+    //  友達に送る（リンク）・受け取る・行きたいリスト
+    // =====================================================================
+    function loadSharePref() {
+      let saved = {};
+      try { saved = JSON.parse(lsGet(SHARE_PREF_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+      sharePref = { ...DEFAULT_SHARE_PREF };
+      for (const k of Object.keys(DEFAULT_SHARE_PREF)) if (typeof saved[k] === "boolean") sharePref[k] = saved[k];
+    }
+
+    function b64urlEncode(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function b64urlDecode(str) {
+      let b = String(str).replace(/-/g, "+").replace(/_/g, "/");
+      while (b.length % 4) b += "=";
+      const bin = atob(b);
+      return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    }
+
+    const SAFE_MAP_RE = /^https:\/\/(?:(?:www\.)?google\.[a-z.]{2,10}\/maps|maps\.google\.[a-z.]{2,10}\/|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i;
+    function cleanStr(v, max) {
+      return typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "";
+    }
+
+    // What gets sent: only the parts switched on in the share sheet
+    function buildSharePayload(inn, opt, nick) {
+      const o = { v: 1, from: nick, n: inn.name };
+      if (inn.area) o.a = inn.area;
+      if (inn.roomType) o.rm = inn.roomType;
+      if (opt.map) { const m = resolveGoogleMapUrl(inn); if (m) o.m = m; }
+      if (opt.price && PRICE_BANDS.includes(inn.priceBand)) o.p = inn.priceBand;
+      if (opt.date && inn.stayDate) o.d = inn.stayDate;
+      if (opt.ratings) {
+        o.rt = [inn.ratingOverall, inn.ratingOnsen, inn.ratingFood, inn.ratingRoom, inn.ratingService].map(clampRating);
+        if (inn.repeatIntent) o.rp = inn.repeatIntent;
+      }
+      if (opt.tags && Array.isArray(inn.tags) && inn.tags.length) o.tg = inn.tags;
+      if (opt.highlight && inn.highlight) o.h = inn.highlight;
+      if (opt.food && inn.foodBathMemo) o.f = inn.foodBathMemo;
+      if (opt.next && inn.nextMemo) o.nx = inn.nextMemo;
+      return o;
+    }
+
+    // Anything that arrives through a link is untrusted: keep only known fields, cut lengths, allow only Google Maps links
+    function sanitizeShared(o) {
+      if (!o || typeof o !== "object" || o.v !== 1) return null;
+      const name = cleanStr(o.n, 80);
+      if (!name) return null;
+      const rt = Array.isArray(o.rt) ? o.rt.slice(0, 5).map(clampRating) : [];
+      while (rt.length < 5) rt.push(0);
+      const m = typeof o.m === "string" ? o.m.trim() : "";
+      return {
+        from: cleanStr(o.from, 20) || "友達",
+        name,
+        area: cleanStr(o.a, 80),
+        roomType: cleanStr(o.rm, 80),
+        mapUrl: (m.length <= 1500 && SAFE_MAP_RE.test(m)) ? m : "",
+        ratings: rt,
+        repeatIntent: ["ぜひまた行きたい", "機会があれば", "1回で満足"].includes(o.rp) ? o.rp : "",
+        tags: Array.isArray(o.tg) ? o.tg.map(t => cleanStr(t, 20)).filter(Boolean).slice(0, 12) : [],
+        highlight: cleanStr(o.h, 400),
+        foodBathMemo: cleanStr(o.f, 400),
+        nextMemo: cleanStr(o.nx, 400),
+        stayDate: /^\d{4}-\d{2}-\d{2}$/.test(o.d || "") ? o.d : "",
+        priceBand: PRICE_BANDS.includes(o.p) ? o.p : ""
+      };
+    }
+
+    function shareText(inn, opt) {
+      const mapLink = opt.map ? resolveGoogleMapUrl(inn) : "";
+      const star = (n) => (n > 0 ? `★${n}` : "-");
+      const lines = [`【宿ログ】${inn.name}`];
+      if (opt.date && inn.stayDate) lines.push(`📅 宿泊日：${formatDateWithWeekday(inn.stayDate)}`);
       if (inn.area) lines.push(`📍 エリア：${inn.area}`);
       if (inn.roomType) lines.push(`🛏️ 部屋タイプ：${inn.roomType}`);
-
-      if (isRecordedInn(inn)) {
-        const starStr = (n) => (n > 0 ? `★${n}` : "-");
-        lines.push(`⭐ 総合満足度：${starStr(inn.ratingOverall)}（お風呂/サウナ:${starStr(inn.ratingOnsen)}・食事/酒:${starStr(inn.ratingFood)}・客室:${starStr(inn.ratingRoom)}・接客/コスパ:${starStr(inn.ratingService)}）`);
+      if (opt.price && PRICE_BANDS.includes(inn.priceBand)) lines.push(`💰 予算目安：${inn.priceBand} / 1人`);
+      if (opt.ratings && Number(inn.ratingOverall) + Number(inn.ratingOnsen) + Number(inn.ratingFood) + Number(inn.ratingRoom) + Number(inn.ratingService) > 0) {
+        lines.push(`⭐ 総合満足度：${star(inn.ratingOverall)}（お風呂/サウナ:${star(inn.ratingOnsen)}・食事/酒:${star(inn.ratingFood)}・客室:${star(inn.ratingRoom)}・接客/コスパ:${star(inn.ratingService)}）`);
         if (inn.repeatIntent) lines.push(`💖 リピート意向：${inn.repeatIntent}`);
-        if (inn.tags && inn.tags.length > 0) lines.push(`🏷️ ポイント：${inn.tags.join(" / ")}`);
-        if (inn.highlight) lines.push(`✨ ハイライト：${inn.highlight}`);
-        if (inn.foodBathMemo) lines.push(`♨️ 風呂・食事・酒：${inn.foodBathMemo}`);
-        if (inn.nextMemo) lines.push(`📝 次回メモ：${inn.nextMemo}`);
-      } else {
-        lines.push(`✍️ ステータス：${isUpcomingInn(inn) ? "宿泊予定" : "記録待ち"}`);
       }
+      if (opt.tags && Array.isArray(inn.tags) && inn.tags.length) lines.push(`🏷️ ポイント：${inn.tags.join(" / ")}`);
+      if (opt.highlight && inn.highlight) lines.push(`✨ ハイライト：${inn.highlight}`);
+      if (opt.food && inn.foodBathMemo) lines.push(`♨️ 風呂・食事・酒：${inn.foodBathMemo}`);
+      if (opt.next && inn.nextMemo) lines.push(`📝 次回メモ：${inn.nextMemo}`);
+      if (mapLink) lines.push(`🗺️ Googleマップ：${mapLink}`);
+      return lines.join("\n");
+    }
 
-      if (mapLink) {
-        lines.push(`🗺️ Googleマップ：${mapLink}`);
-      }
-
-      const shareText = lines.join("\n");
-
+    async function sendMessage(title, text) {
       if (navigator.share) {
         try {
-          await navigator.share({
-            title: `${inn.name}｜旅の宿ログ`,
-            text: shareText
-          });
-          return;
+          await navigator.share({ title, text });
+          return true;
         } catch (err) {
-          if (err && err.name === "AbortError") return;
+          if (err && err.name === "AbortError") return false;
         }
       }
-
-      if (await copyToClipboardSafe(shareText)) {
-        showToast("LINE等に貼れる共有テキストをコピーしました");
-      } else {
-        showToast("コピーに失敗しました");
+      if (await copyToClipboardSafe(text)) {
+        showToast("LINE等に貼れる文章をコピーしました");
+        return true;
       }
+      showToast("コピーに失敗しました");
+      return false;
     }
+
+    // ----- the "友達に送る" sheet -----
+    function shareRows(inn) {
+      const hasRating = [inn.ratingOverall, inn.ratingOnsen, inn.ratingFood, inn.ratingRoom, inn.ratingService].some(v => Number(v) > 0);
+      return [
+        hasRating && { key: "ratings", label: "評価（★）" },
+        Array.isArray(inn.tags) && inn.tags.length > 0 && { key: "tags", label: "良かったポイント" },
+        inn.highlight && { key: "highlight", label: "一番良かったハイライト" },
+        inn.foodBathMemo && { key: "food", label: "お風呂・食事・お酒メモ" },
+        { key: "map", label: "Googleマップのリンク" },
+        PRICE_BANDS.includes(inn.priceBand) && { key: "price", label: "予算目安" },
+        inn.stayDate && { key: "date", label: "宿泊日" },
+        inn.nextMemo && { key: "next", label: "次回への教訓", note: "自分用のメモなので、はじめはオフ" }
+      ].filter(Boolean);
+    }
+
+    function switchHtml(key, on, label) {
+      return `<button type="button" role="switch" data-share-key="${key}" aria-checked="${on}" aria-label="${escapeHtml(label)}を送る"
+        class="relative shrink-0 w-12 h-7 rounded-full transition-colors ${on ? "bg-forest" : "bg-[#C9C3B5]"}">
+        <span class="absolute top-[3px] w-[22px] h-[22px] rounded-full bg-paper transition-all" style="left:${on ? 23 : 3}px"></span></button>`;
+    }
+
+    function openShareModal(inn) {
+      shareTarget = inn;
+      loadSharePref();
+      const rows = shareRows(inn);
+      $("shareBody").innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[12px] font-bold tracking-widest text-gold">友達に送る</div>
+            <h2 class="font-serif text-xl font-bold text-forest leading-snug mt-0.5">${escapeHtml(inn.name)}</h2>
+            ${inn.area ? `<div class="text-xs text-[#6B675D] mt-0.5">${escapeHtml(inn.area)}</div>` : ""}
+          </div>
+          <button type="button" aria-label="閉じる" data-close-modal="shareModal"
+            class="shrink-0 w-10 h-10 -mt-1 -mr-2 inline-flex items-center justify-center text-[#6B675D]">${ICONS.close}</button>
+        </div>
+        <div class="text-[13px] font-bold text-forest mt-4 mb-2">送る内容をえらぶ</div>
+        <div class="bg-white border border-borderWarm rounded-2xl overflow-hidden">
+          <div class="flex items-center justify-between px-4 min-h-[48px] border-b border-[#EFEAE0]">
+            <span class="text-sm">宿名・エリア</span><span class="text-xs text-[#6B675D]">いつも含む</span>
+          </div>
+          ${rows.map((r, i) => `
+            <div class="flex items-center justify-between gap-3 px-4 min-h-[50px] ${i < rows.length - 1 ? "border-b border-[#EFEAE0]" : ""}">
+              <span class="flex flex-col py-1.5"><span class="text-sm">${escapeHtml(r.label)}</span>${r.note ? `<span class="text-[11px] text-[#6B675D]">${escapeHtml(r.note)}</span>` : ""}</span>
+              ${switchHtml(r.key, !!sharePref[r.key], r.label)}
+            </div>`).join("")}
+        </div>
+        <div class="mt-4 mb-1">
+          <label for="shareNick" class="block text-xs font-bold text-forest mb-1">友達に表示する名前</label>
+          <input id="shareNick" type="text" maxlength="20" autocomplete="off" placeholder="例：ゆみ" value="${escapeHtml(getNickname())}"
+            class="w-full bg-white border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
+        </div>`;
+      $("shareBody").scrollTop = 0;
+      $("shareBody").querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => closeOverlay("shareModal")));
+      openOverlay("shareModal");
+    }
+
+    function currentShareOptions() {
+      const opt = { ...sharePref };
+      document.querySelectorAll("#shareBody [data-share-key]").forEach(b => { opt[b.dataset.shareKey] = b.getAttribute("aria-checked") === "true"; });
+      return opt;
+    }
+
+    async function handleShareSend(withLink) {
+      const inn = shareTarget;
+      if (!inn) return;
+      const opt = currentShareOptions();
+      sharePref = { ...sharePref, ...opt };
+      lsSet(SHARE_PREF_KEY, JSON.stringify(sharePref));
+      const nickEl = $("shareNick");
+      const nick = nickEl ? nickEl.value.trim().slice(0, 20) : getNickname();
+      if (nick) setNickname(nick);
+      let text = shareText(inn, opt);
+      if (withLink) {
+        if (!nick) { showToast("友達に表示する名前を入れてください"); if (nickEl) nickEl.focus(); return; }
+        const link = location.href.split("#")[0] + "#share=" + b64urlEncode(JSON.stringify(buildSharePayload(inn, opt, nick)));
+        text += `\n\n▼ 旅の宿ログで開く（保存もできます）\n${link}`;
+      }
+      const sent = await sendMessage(`${inn.name}｜旅の宿ログ`, text);
+      if (sent) closeOverlay("shareModal");
+    }
+
+    // ----- receiving a friend's inn (the link opens the app with #share=...) -----
+    function friendIdOf(c) { return "fr_" + hash36(`${c.from}|${c.name}|${c.area}`); }
+
+    function checkIncomingShare() {
+      const h = location.hash || "";
+      if (!h.startsWith("#share=")) return;
+      const raw = h.slice(7);
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+      let clean = null;
+      try { clean = sanitizeShared(JSON.parse(b64urlDecode(raw))); } catch (e) { clean = null; }
+      if (!clean) { showToast("共有リンクを読み取れませんでした"); return; }
+      openReceiveModal(clean);
+    }
+
+    function openReceiveModal(c) {
+      pendingShare = c;
+      const mapUrl = c.mapUrl || resolveGoogleMapUrl({ name: c.name, area: c.area });
+      const hasRating = c.ratings.some(v => v > 0);
+      const cell = (label, v, main) => `<div class="flex flex-col gap-0.5"><span class="text-[11px] text-[#6B675D]">${label}</span><span class="text-[15px] font-bold tabular-nums ${main ? "text-gold" : "text-forest"}">${v > 0 ? "★" + v : "–"}</span></div>`;
+      const memo = (head, text) => text ? `<div class="mt-3"><div class="text-xs font-bold text-gold mb-0.5">${head}</div><p class="text-[14px] leading-relaxed whitespace-pre-line">${escapeHtml(text)}</p></div>` : "";
+      $("receiveBody").innerHTML = `
+        <div class="flex items-center gap-2.5 mb-3">
+          <div class="w-9 h-9 rounded-full bg-brass text-white font-bold text-[15px] flex items-center justify-center shrink-0">${escapeHtml(Array.from(c.from)[0] || "友")}</div>
+          <div class="text-sm font-bold text-forest">${escapeHtml(c.from)}さんからお宿が届きました</div>
+        </div>
+        <div class="bg-white border border-borderWarm rounded-2xl p-4">
+          <h2 class="font-serif text-xl font-bold text-forest leading-snug">${escapeHtml(c.name)}</h2>
+          ${c.area ? `<div class="text-xs text-[#6B675D] mt-0.5">${escapeHtml(c.area)}</div>` : ""}
+          ${(c.roomType || c.priceBand) ? `<div class="flex flex-wrap items-center gap-2 mt-2">
+            ${c.roomType ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-goldLight text-[#3E423F] text-xs font-medium"><span class="text-forest/75">${ICONS.shoji}</span>${escapeHtml(c.roomType)}</span>` : ""}
+            ${c.priceBand ? `<span class="text-xs text-[#6B675D]">予算目安 ${escapeHtml(c.priceBand)}/人</span>` : ""}</div>` : ""}
+          ${hasRating ? `<div class="grid grid-cols-5 text-center gap-1 py-2.5 mt-3 border-y border-[#EFEAE0]">
+            ${cell("総合", c.ratings[0], true)}${cell("お風呂", c.ratings[1])}${cell("食事", c.ratings[2])}${cell("客室", c.ratings[3])}${cell("接客", c.ratings[4])}</div>` : ""}
+          ${c.tags.length ? `<div class="flex flex-wrap gap-1.5 mt-3">${c.tags.map(t => `<span class="text-xs text-forest bg-[#EBF0EC] px-2.5 py-1 rounded">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+          ${memo("✦ 一番良かったハイライト", c.highlight)}
+          ${memo("お風呂・食事・お酒メモ", c.foodBathMemo)}
+          ${memo("▸ 次回への教訓・メモ", c.nextMemo)}
+          <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+            class="mt-3.5 flex items-center gap-2 min-h-[44px] px-3 rounded-xl bg-cream text-forest text-[13px] font-bold">${ICONS.mapPin}<span>Googleマップで場所を見る</span></a>
+        </div>`;
+      $("receiveBody").scrollTop = 0;
+      const loggedOut = CLOUD_CONFIGURED && !currentUser && !lsGet(LAST_UID_KEY);
+      $("receiveNote").classList.toggle("hidden", !loggedOut);
+      openOverlay("receiveModal");
+    }
+
+    function closeReceiveModal() {
+      pendingShare = null;
+      closeOverlay("receiveModal");
+    }
+
+    function saveFriendInn(c) {
+      const id = friendIdOf(c);
+      const prev = allInns.find(i => i.id === id);
+      const now = Date.now();
+      const rec = {
+        id, kind: "friend", fromName: c.from, name: c.name, area: c.area, roomType: c.roomType, mapUrl: c.mapUrl,
+        priceBand: c.priceBand, repeatIntent: c.repeatIntent, tags: c.tags,
+        ratingOverall: c.ratings[0], ratingOnsen: c.ratings[1], ratingFood: c.ratings[2], ratingRoom: c.ratings[3], ratingService: c.ratings[4],
+        highlight: c.highlight, foodBathMemo: c.foodBathMemo, nextMemo: c.nextMemo, sharedStayDate: c.stayDate,
+        stayDate: "", status: "friend", deleted: false, schemaVersion: SCHEMA_VERSION,
+        createdAt: (prev && prev.createdAt) || now, receivedAt: now, updatedAt: now
+      };
+      upsertLocal(rec);
+      saveLocalCache(allInns);
+      cloudWrite(id, rec);
+      return rec;
+    }
+
+    function wishExistsFrom(fromInnId) {
+      return !!fromInnId && liveInns().some(i => isWishInn(i) && i.fromInnId === fromInnId);
+    }
+
+    function saveWishFromFriend(f) {
+      // f: a friend record (or the same shape built from a received link)
+      const fromInnId = f.id;
+      if (wishExistsFrom(fromInnId)) return null;
+      const now = Date.now();
+      const id = `wish_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const rec = {
+        id, kind: "wish", name: f.name, area: f.area || "", mapUrl: f.mapUrl || "",
+        wishReason: f.highlight || "", wishSeason: "", priceBand: f.priceBand || "",
+        recommendedBy: `${f.fromName}さん`, fromInnId,
+        stayDate: "", tags: [], status: "wish", deleted: false, schemaVersion: SCHEMA_VERSION,
+        createdAt: now, updatedAt: now
+      };
+      upsertLocal(rec);
+      saveLocalCache(allInns);
+      cloudWrite(id, rec);
+      return rec;
+    }
+
+    function handleReceiveToWish() {
+      const c = pendingShare;
+      if (!c) return;
+      const fake = { id: friendIdOf(c), fromName: c.from, name: c.name, area: c.area, mapUrl: c.mapUrl, highlight: c.highlight, priceBand: c.priceBand };
+      const rec = saveWishFromFriend(fake);
+      closeReceiveModal();
+      activeSection = "wish";
+      renderDashboard();
+      showToast(rec ? "行きたいリストに追加しました" : "すでに行きたいリストにあります");
+    }
+
+    function handleReceiveToFriend() {
+      const c = pendingShare;
+      if (!c) return;
+      saveFriendInn(c);
+      closeReceiveModal();
+      activeSection = "friend";
+      renderDashboard();
+      showToast("友達の宿として保存しました");
+    }
+
+    // ----- 行きたい宿 (wish list) form -----
+    function openWishModal(inn = null, prefill = null) {
+      $("wishForm").reset();
+      hideRakutenList();
+      const src = inn || prefill || {};
+      $("wishEditId").value = inn ? inn.id : "";
+      $("wishName").value = src.name || "";
+      $("wishArea").value = src.area || "";
+      $("wishReason").value = src.wishReason || "";
+      $("wishFrom").value = src.recommendedBy || "";
+      wishSeason = WISH_SEASONS.includes(src.wishSeason) ? src.wishSeason : "";
+      wishPrice = PRICE_BANDS.includes(src.priceBand) ? src.priceBand : "";
+      $("wishSubtitle").textContent = inn ? "EDIT WISH" : "WISH LIST";
+      $("wishTitle").textContent = inn ? "行きたい宿を編集" : "行きたい宿を追加";
+      $("wishConvertArea").classList.toggle("hidden", !inn);
+      $("wishDeleteArea").classList.toggle("hidden", !inn);
+      syncPriceUI();
+      wishDirty = false;
+      $("wishForm").scrollTop = 0;
+      openOverlay("wishModal");
+    }
+
+    function closeWishModal() {
+      hideRakutenList();
+      wishDirty = false;
+      closeOverlay("wishModal");
+    }
+
+    function requestCloseWishModal() {
+      if (wishDirty && !confirm("入力した内容はまだ保存されていません。\n閉じてもよろしいですか？")) return;
+      closeWishModal();
+    }
+
+    function handleSaveWish(e) {
+      e.preventDefault();
+      const name = $("wishName").value.trim();
+      if (!name) { showToast("宿名を入力してください"); return; }
+      const existingId = $("wishEditId").value.trim();
+      const prev = existingId ? allInns.find(i => i.id === existingId) : null;
+      const now = Date.now();
+      const id = existingId || `wish_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const rec = {
+        id, kind: "wish", name,
+        area: $("wishArea").value.trim(),
+        mapUrl: (prev && prev.mapUrl) || "",
+        wishReason: $("wishReason").value.trim(),
+        wishSeason,
+        priceBand: wishPrice,
+        recommendedBy: $("wishFrom").value.trim(),
+        fromInnId: (prev && prev.fromInnId) || "",
+        stayDate: "", tags: [], status: "wish", deleted: false, schemaVersion: SCHEMA_VERSION,
+        createdAt: (prev && prev.createdAt) || now, updatedAt: now
+      };
+      upsertLocal(rec);
+      saveLocalCache(allInns);
+      cloudWrite(id, rec);
+      closeWishModal();
+      activeSection = "wish";
+      renderDashboard();
+      showToast("行きたいリストに保存しました");
+    }
+
+    // ----- sections: 宿ログ / 行きたい / 友達から -----
+    function applySectionChrome(wishCount, friendCount) {
+      const stay = activeSection === "stay";
+      $("stayControls").classList.toggle("hidden", !stay);
+      $("sortWrap").classList.toggle("hidden", !stay);
+      $("resetFilterBtn").classList.toggle("hidden", !stay);
+      $("fabWrap").classList.toggle("hidden", activeSection === "friend");
+      $("fabLabel").textContent = activeSection === "wish" ? "行きたい宿を追加" : "宿を追加";
+      $("searchInput").placeholder = stay ? "宿名・エリア・感想で検索" : "宿名・エリアで検索";
+      $("wishCount").textContent = wishCount > 0 ? wishCount : "";
+      $("friendCount").textContent = friendCount > 0 ? friendCount : "";
+      document.querySelectorAll(".section-tab").forEach(b => {
+        const on = b.dataset.section === activeSection;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    function avatarColor(name) {
+      const colors = ["#B89758", "#5E7F6E", "#8C4A32", "#4F6D8A", "#7A6A9A"];
+      return colors[parseInt(hash36(name || ""), 36) % colors.length];
+    }
+
+    function renderOtherSection(wishes, friends) {
+      const isWish = activeSection === "wish";
+      const q = searchQuery.trim().toLowerCase();
+      const src = isWish ? wishes : friends;
+      const list = src.filter(inn => {
+        if (!q) return true;
+        const blob = [inn.name, inn.area, inn.wishReason, inn.recommendedBy, inn.wishSeason, inn.fromName, inn.highlight, ...(inn.tags || [])].join(" ").toLowerCase();
+        return blob.includes(q);
+      }).sort((a, b) => (Number(isWish ? b.createdAt : b.receivedAt) || 0) - (Number(isWish ? a.createdAt : a.receivedAt) || 0));
+
+      const listEl = $("innList");
+      const emptyEl = $("emptyState");
+      if (list.length === 0) {
+        listEl.innerHTML = "";
+        if (src.length === 0) {
+          $("emptyTitle").textContent = isWish ? "行きたい宿はまだありません" : "友達から届いた宿はまだありません";
+          $("emptyText").textContent = isWish
+            ? "右下のボタンから、行ってみたい宿を登録できます。"
+            : "友達が送ってくれたリンクを開くと、ここに保存できます。";
+        } else {
+          $("emptyTitle").textContent = "該当するお宿がありません";
+          $("emptyText").textContent = "検索のことばを変えてみてください。";
+        }
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+      listEl.innerHTML = list.map(inn => isWish ? wishCardHtml(inn) : friendCardHtml(inn)).join("");
+    }
+
+    function wishCardHtml(inn) {
+      const idAttr = escapeHtml(inn.id);
+      const mapUrl = resolveGoogleMapUrl(inn);
+      const season = inn.wishSeason ? (inn.wishSeason === "いつでも" ? "いつでも" : `${inn.wishSeason}に行きたい`) : "";
+      const badge = inn.recommendedBy
+        ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#EFE6D2] text-[#6E5226] max-w-[60%] truncate">${escapeHtml(inn.recommendedBy)}のおすすめ</span>`
+        : `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#EBF0EC] text-forest">自分で追加</span>`;
+      const metaParts = [inn.area, season, priceLabel(inn)].filter(Boolean);
+      const mapBtn = mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 rounded-xl border border-borderWarm bg-white text-xs font-medium text-forest">${ICONS.mapPin}<span>地図</span></a>` : "";
+      return `
+        <article data-open-inn="${idAttr}" class="bg-paper rounded-xl border border-borderWarm p-5 cursor-pointer">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="min-w-0 truncate text-xs text-[#6B675D]">${escapeHtml(metaParts.join(" · ") || "エリア未設定")}</span>
+            ${badge}
+          </div>
+          <h2 class="font-serif text-[17px] font-bold text-forest leading-snug mb-2"><span class="text-[#B3382B]" aria-hidden="true">✦</span> ${escapeHtml(inn.name)}</h2>
+          ${inn.wishReason ? `<p class="text-[13px] text-[#353836] leading-relaxed mb-3 line-clamp-3">${escapeHtml(inn.wishReason)}</p>` : ""}
+          <div class="flex items-center gap-2 pt-2.5 border-t border-[#EAE4D7]">
+            <button type="button" data-action="wish-convert" data-id="${idAttr}"
+              class="flex-1 min-h-[44px] rounded-xl bg-forest text-white text-[13px] font-bold active:scale-[0.99] transition">泊まった！に変更</button>
+            ${mapBtn}
+          </div>
+        </article>`;
+    }
+
+    function friendCardHtml(inn) {
+      const idAttr = escapeHtml(inn.id);
+      const mapUrl = resolveGoogleMapUrl(inn);
+      const from = inn.fromName || "友達";
+      const d = new Date(Number(inn.receivedAt) || Date.now());
+      const overall = Number(inn.ratingOverall) || 0;
+      const axes = [["湯", inn.ratingOnsen], ["食", inn.ratingFood], ["室", inn.ratingRoom], ["接", inn.ratingService]]
+        .filter(([, v]) => Number(v) > 0).map(([l, v]) => `${l} ${Number(v)}`);
+      const tags = Array.isArray(inn.tags) ? inn.tags : [];
+      const added = wishExistsFrom(inn.id);
+      const memoText = inn.highlight || inn.foodBathMemo || "";
+      const metaBits = [inn.area, priceLabel(inn)].filter(Boolean);
+      const mapBtn = mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-1 min-h-[44px] px-3.5 rounded-xl border border-borderWarm bg-white text-xs font-medium text-forest">${ICONS.mapPin}<span>地図</span></a>` : "";
+      return `
+        <article class="bg-paper rounded-xl border border-borderWarm p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-[26px] h-[26px] rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0" style="background:${avatarColor(from)}">${escapeHtml(Array.from(from)[0] || "友")}</span>
+            <span class="min-w-0 flex-1 truncate text-xs text-[#6B675D]">${escapeHtml(from)}さんから · ${d.getMonth() + 1}/${d.getDate()}</span>
+            ${overall > 0 ? `<span class="shrink-0 font-serif text-sm font-bold text-gold tabular-nums">★ ${overall.toFixed(1)}</span>` : ""}
+          </div>
+          <h2 class="font-serif text-[17px] font-bold text-forest leading-snug">${escapeHtml(inn.name)}</h2>
+          ${metaBits.length ? `<div class="text-xs text-[#6B675D] mt-0.5">${escapeHtml(metaBits.join(" · "))}</div>` : ""}
+          ${axes.length ? `<div class="text-[11.5px] text-[#6B675D] tabular-nums mt-1.5">${axes.join(" / ")}</div>` : ""}
+          ${memoText ? `<p class="text-[13px] text-[#353836] leading-relaxed mt-2.5 line-clamp-3"><span class="text-gold font-bold mr-1">✦</span>${escapeHtml(memoText)}</p>` : ""}
+          ${tags.length ? `<div class="flex flex-wrap gap-1.5 mt-2.5">${tags.slice(0, 3).map(t => `<span class="text-[11.5px] text-forest bg-[#EBF0EC] px-2 py-0.5 rounded">${escapeHtml(t)}</span>`).join("")}${tags.length > 3 ? `<span class="text-[11.5px] text-[#6B675D] py-0.5">+${tags.length - 3}</span>` : ""}</div>` : ""}
+          <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-[#EAE4D7]">
+            ${added
+              ? `<span class="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-goldLight text-[#5F4720] text-[13px] font-bold">行きたいに追加済み</span>`
+              : `<button type="button" data-action="friend-wish" data-id="${idAttr}" class="flex-1 min-h-[44px] rounded-xl bg-forest text-white text-[13px] font-bold active:scale-[0.99] transition"><span class="text-[#F6DFB6]" aria-hidden="true">✦</span> 行きたいに追加</button>`}
+            <button type="button" data-action="friend-stay" data-id="${idAttr}" class="min-h-[44px] px-3 rounded-xl border border-borderWarm bg-white text-forest text-[13px] font-bold">私も泊まった</button>
+            ${mapBtn}
+          </div>
+          <div class="text-right mt-1"><button type="button" data-action="friend-delete" data-id="${idAttr}" class="text-[11.5px] text-[#6B675D] underline min-h-[36px] px-2">削除</button></div>
+        </article>`;
+    }
+
 
     // --- 8. Render Dashboard ---
     function renderYearTabs(all) {
@@ -1812,7 +2483,10 @@
     }
 
     function renderDashboard() {
-      const everything = liveInns();
+      const all = liveInns();
+      const everything = all.filter(isStayInn);   // header numbers & year tabs follow stays only
+      const wishes = all.filter(isWishInn);
+      const friends = all.filter(isFriendInn);
       renderYearTabs(everything);
 
       // Everything below (header numbers, tab counts, list) follows the selected year
@@ -1847,6 +2521,11 @@
       document.querySelector(".count-all").textContent = scope.length;
       document.querySelector(".count-pending").textContent = pending.length;
       document.querySelector(".count-repeat").textContent = repeat.length;
+
+      applySectionChrome(wishes.length, friends.length);
+      if (activeSection !== "stay") { renderOtherSection(wishes, friends); return; }
+      $("emptyTitle").textContent = "該当するお宿がありません";
+      $("emptyText").textContent = "条件を変えるか、右下のボタンから宿を追加してください。";
 
       // Filter & Search
       const q = searchQuery.trim().toLowerCase();
@@ -1906,6 +2585,7 @@
                <span class="text-forest/75">${ICONS.shoji}</span><span class="min-w-0 break-words">${escapeHtml(inn.roomType)}</span>
              </span>`
           : "";
+        const priceTxt = priceLabel(inn) ? `<span class="text-[11.5px] text-[#6B675D]">${escapeHtml(priceLabel(inn))}</span>` : "";
         const mapBtn = mapUrl
           ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
                class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3.5 rounded-lg border border-borderWarm bg-white text-xs font-medium text-forest">
@@ -1926,7 +2606,7 @@
                 ${badge}
               </div>
               <h2 class="font-serif text-[17px] font-bold text-forest leading-snug mb-2">${escapeHtml(inn.name)}</h2>
-              ${roomPill ? `<div class="mb-2">${roomPill}</div>` : ""}
+              ${(roomPill || priceTxt) ? `<div class="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">${roomPill}${priceTxt}</div>` : ""}
               <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[#EAE4D7]">
                 <button type="button" data-action="edit" data-id="${idAttr}"
                   class="inline-flex items-center gap-1.5 min-h-[40px] text-[13px] font-bold text-gold">
@@ -1980,7 +2660,7 @@
               <h2 class="font-serif text-[17px] font-bold text-forest leading-snug">${escapeHtml(inn.name)}</h2>
               ${overallHtml}
             </div>
-            ${(roomPill || axesHtml) ? `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">${roomPill}${axesHtml}</div>` : ""}
+            ${(roomPill || priceTxt || axesHtml) ? `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">${roomPill}${priceTxt}${axesHtml}</div>` : ""}
             ${memoHtml}
             <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-[#EAE4D7]">
               ${tagsHtml}
@@ -2004,10 +2684,13 @@
             ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-goldLight text-[#5F4720]">${escapeHtml(inn.repeatIntent)}</span>`
             : (!isRecorded ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-[#EFE6D2] text-[#6E5226]">${upcoming ? "宿泊予定" : "記録待ち"}</span>` : ""));
 
-      const roomPill = inn.roomType
-        ? `<div class="mt-2"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-goldLight text-[#3E423F] text-xs font-medium">
-             <span class="text-forest/75">${ICONS.shoji}</span><span class="min-w-0 break-words">${escapeHtml(inn.roomType)}</span></span></div>`
+      const roomPillSpan = inn.roomType
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-goldLight text-[#3E423F] text-xs font-medium">
+             <span class="text-forest/75">${ICONS.shoji}</span><span class="min-w-0 break-words">${escapeHtml(inn.roomType)}</span></span>`
         : "";
+      const priceSpan = priceLabel(inn) ? `<span class="text-xs text-[#6B675D]">${escapeHtml(priceLabel(inn))}</span>` : "";
+      const roomPill = (roomPillSpan || priceSpan)
+        ? `<div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">${roomPillSpan}${priceSpan}</div>` : "";
 
       const rate = (label, icon, v, main) => {
         const n = Number(v) || 0;
@@ -2174,12 +2857,24 @@
           highlight: String(item.highlight || ""),
           foodBathMemo: String(item.foodBathMemo || ""),
           nextMemo: String(item.nextMemo || ""),
+          priceBand: PRICE_BANDS.includes(item.priceBand) ? item.priceBand : "",
+          kind: ["wish", "friend"].includes(item.kind) ? item.kind : "stay",
           status: "pending",
           deleted: false,
           schemaVersion: SCHEMA_VERSION,
           createdAt: Number(item.createdAt) || now,
           updatedAt: now
         };
+        if (normalized.kind === "wish") {
+          normalized.wishReason = String(item.wishReason || "");
+          normalized.wishSeason = WISH_SEASONS.includes(item.wishSeason) ? item.wishSeason : "";
+          normalized.recommendedBy = String(item.recommendedBy || "");
+          normalized.fromInnId = String(item.fromInnId || "");
+        } else if (normalized.kind === "friend") {
+          normalized.fromName = String(item.fromName || "友達");
+          normalized.sharedStayDate = /^\d{4}-\d{2}-\d{2}$/.test(item.sharedStayDate || "") ? item.sharedStayDate : "";
+          normalized.receivedAt = Number(item.receivedAt) || now;
+        }
         // New-style room fields only when the backup has them (Firestore rejects undefined values)
         if ("roomStyle" in item || "roomBaths" in item || "roomNote" in item) {
           normalized.roomStyle = ROOM_STYLES.includes(item.roomStyle) ? item.roomStyle : "";
@@ -2187,7 +2882,12 @@
           normalized.roomNote = String(item.roomNote || "");
           normalized.roomType = composeRoomType(normalized.roomStyle, normalized.roomBaths, normalized.roomNote);
         }
-        normalized.status = isRecordedInn(normalized) ? "recorded" : "pending";
+        if (normalized.kind === "stay") {
+          normalized.status = isRecordedInn(normalized) ? "recorded" : "pending";
+        } else {
+          normalized.stayDate = "";
+          normalized.status = normalized.kind;
+        }
         upsertLocal(normalized);
         cloudWrite(id, normalized);
         importedCount++;
@@ -2220,13 +2920,15 @@
 
       // Form Modal Open/Close/Save
       const formEl = $("innForm");
-      $("openAddModalBtn").addEventListener("click", () => openFormModal(null));
+      $("openAddModalBtn").addEventListener("click", () => {
+        if (activeSection === "wish") openWishModal(null); else openFormModal(null);
+      });
       $("closeModalBtn").addEventListener("click", requestCloseFormModal);
       formEl.addEventListener("submit", handleSaveInn);
       // Anything typed or tapped in the form counts as an unsaved change
       formEl.addEventListener("input", markDirty);
       formEl.addEventListener("click", (e) => {
-        if (e.target.closest("[data-room-style],[data-room-bath],[data-cat],[data-tag],[data-repeat]")) markDirty();
+        if (e.target.closest("[data-room-style],[data-room-bath],[data-cat],[data-tag],[data-repeat],[data-price]")) markDirty();
       });
 
       // Map test link: open the map for the name + area typed so far (or the pasted URL)
@@ -2245,9 +2947,54 @@
       });
 
       // Delete Confirmation
-      $("triggerDeleteBtn").addEventListener("click", () => openOverlay("confirmDeleteModal"));
-      $("cancelDeleteBtn").addEventListener("click", () => closeOverlay("confirmDeleteModal"));
-      $("confirmDeleteBtn").addEventListener("click", () => handleDeleteInn($("editInnId").value));
+      $("triggerDeleteBtn").addEventListener("click", () => { pendingDeleteId = $("editInnId").value; openOverlay("confirmDeleteModal"); });
+      $("cancelDeleteBtn").addEventListener("click", () => { pendingDeleteId = ""; closeOverlay("confirmDeleteModal"); });
+      $("confirmDeleteBtn").addEventListener("click", () => handleDeleteInn(pendingDeleteId || $("editInnId").value));
+
+      // Sections (宿ログ / 行きたい / 友達から)
+      document.querySelectorAll(".section-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (activeSection === btn.dataset.section) return;
+          activeSection = btn.dataset.section;
+          window.scrollTo({ top: 0 });
+          renderDashboard();
+        });
+      });
+
+      // Wish form
+      const wishFormEl = $("wishForm");
+      wishFormEl.addEventListener("submit", handleSaveWish);
+      wishFormEl.addEventListener("input", () => { wishDirty = true; });
+      wishFormEl.addEventListener("click", (e) => { if (e.target.closest("[data-wish-season],[data-price]")) wishDirty = true; });
+      $("wishCancelBtn").addEventListener("click", requestCloseWishModal);
+      $("wishConvertBtn").addEventListener("click", () => {
+        const inn = allInns.find(i => i.id === $("wishEditId").value);
+        if (!inn) return;
+        closeWishModal();
+        openFormModal(inn);
+      });
+      $("wishDeleteBtn").addEventListener("click", () => {
+        pendingDeleteId = $("wishEditId").value;
+        openOverlay("confirmDeleteModal");
+      });
+
+      // Share & receive
+      $("shareBody").addEventListener("click", (e) => {
+        const sw = e.target.closest("[data-share-key]");
+        if (!sw) return;
+        const on = sw.getAttribute("aria-checked") !== "true";
+        sw.setAttribute("aria-checked", on ? "true" : "false");
+        sw.classList.toggle("bg-forest", on);
+        sw.classList.toggle("bg-[#C9C3B5]", !on);
+        sw.firstElementChild.style.left = on ? "23px" : "3px";
+      });
+      $("shareLinkBtn").addEventListener("click", () => handleShareSend(true));
+      $("shareTextBtn").addEventListener("click", () => handleShareSend(false));
+      $("receiveWishBtn").addEventListener("click", handleReceiveToWish);
+      $("receiveFriendBtn").addEventListener("click", handleReceiveToFriend);
+      $("receiveCloseBtn").addEventListener("click", closeReceiveModal);
+      window.addEventListener("hashchange", checkIncomingShare);
+      $("nickInput").addEventListener("input", (e) => setNickname(e.target.value));
 
       // Card List Actions (Edit / Share)
       $("innList").addEventListener("click", (e) => {
@@ -2256,14 +3003,27 @@
         if (btn) {
           const inn = liveInns().find(i => i.id === btn.dataset.id);
           if (!inn) return;
-          if (btn.dataset.action === "edit") openFormModal(inn);
-          if (btn.dataset.action === "share") shareSingleInn(inn);
+          const act = btn.dataset.action;
+          if (act === "edit") openFormModal(inn);
+          else if (act === "share") openShareModal(inn);
+          else if (act === "wish-convert") openFormModal(inn);
+          else if (act === "friend-wish") {
+            const w = saveWishFromFriend(inn);
+            renderDashboard();
+            showToast(w ? "行きたいリストに追加しました" : "すでに行きたいリストにあります");
+          } else if (act === "friend-stay") {
+            openFormModal(null, { name: inn.name, area: inn.area, mapUrl: inn.mapUrl, priceBand: inn.priceBand });
+          } else if (act === "friend-delete") {
+            pendingDeleteId = inn.id;
+            openOverlay("confirmDeleteModal");
+          }
           return;
         }
         const card = e.target.closest("[data-open-inn]");
         if (!card) return;
         const inn = liveInns().find(i => i.id === card.dataset.openInn);
         if (!inn) return;
+        if (isWishInn(inn)) { openWishModal(inn); return; }
         // Nothing written yet -> go straight to the form; otherwise show the detail sheet
         if (isRecordedInn(inn)) openDetail(inn.id);
         else openFormModal(inn);
@@ -2356,6 +3116,7 @@
       renderDashboard();
       renderSyncUI();
       setTimeout(maybeRemindBackup, 2500);
+      checkIncomingShare();
 
       // 2. Cloud (optional)
       if (!CLOUD_CONFIGURED) return;
