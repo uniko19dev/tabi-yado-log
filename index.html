@@ -215,25 +215,26 @@
       </div>
 
       <!-- 3 stats, thin dividers; follows the selected year -->
-      <div class="pt-4 border-t border-brass/35 grid grid-cols-3 divide-x divide-white/15">
+      <div id="statsRow" role="button" tabindex="0" aria-label="日本の宿マップを開く" class="relative pt-4 border-t border-brass/35 grid grid-cols-3 cursor-pointer active:opacity-80 transition">
         <div class="pr-3 min-w-0">
           <div id="statYearLabel" class="text-[11px] tracking-wider text-[#B6C4BD] mb-1 truncate">累計宿泊</div>
           <div class="font-serif text-[22px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
             <span id="statRecordedCount">0</span><span class="font-sans text-[11px] font-normal text-[#B6C4BD] ml-1">軒</span>
           </div>
         </div>
-        <div class="px-4 min-w-0">
+        <div class="px-4 min-w-0 border-l border-white/15">
           <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1.5">平均満足度</div>
           <div class="font-serif text-[22px] font-semibold text-[#E5C687] leading-none tabular-nums">
             <span class="text-sm mr-0.5">★</span><span id="statAvgRating">-</span>
           </div>
         </div>
-        <div class="pl-4 min-w-0">
+        <div class="pl-4 min-w-0 border-l border-white/15">
           <div class="text-[11px] tracking-wider text-[#B6C4BD] mb-1.5">また行きたい</div>
           <div class="font-serif text-[22px] font-semibold text-[#FBF8F1] leading-none tabular-nums">
             <span id="statRepeatCount">0</span><span class="font-sans text-[11px] font-normal text-[#B6C4BD] ml-1">軒</span>
           </div>
         </div>
+        <span aria-hidden="true" style="border-width:0" class="absolute right-0 top-0 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-[#1E3A2F] text-[10.5px] font-bold text-[#E5C687] tracking-wide ring-1 ring-brass/50">日本地図 ›</span>
       </div>
     </div>
   </header>
@@ -357,6 +358,12 @@
                 <input id="inputArea" type="text" placeholder="例：鹿児島県霧島市牧園町"
                   class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
               </div>
+            </div>
+
+            <div>
+              <label for="inputPref" class="block text-xs font-bold text-forest mb-1">都道府県 <span class="font-normal text-[11px] text-[#6B675D]">（日本地図に使います）</span></label>
+              <select id="inputPref" class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3 py-2.5 focus:outline-none focus:border-forest"></select>
+              <p id="prefHint" class="hidden text-[11px] text-[#6B675D] mt-1"></p>
             </div>
 
             <!-- Room Type: style (pick one) + bath/sauna (pick any) + free note -->
@@ -519,6 +526,11 @@
               class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest" />
           </div>
           <div>
+            <label for="wishPref" class="block text-xs font-bold text-forest mb-1">都道府県</label>
+            <select id="wishPref" class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3 py-2.5 focus:outline-none focus:border-forest"></select>
+            <p id="wishPrefHint" class="hidden text-[11px] text-[#6B675D] mt-1"></p>
+          </div>
+          <div>
             <label class="flex items-center text-xs font-bold text-forest mb-1"><span class="text-gold mr-1">✦</span>行きたい理由メモ</label>
             <textarea id="wishReason" rows="3" placeholder="例：星がきれいらしい。冬の澄んだ時期に行きたい"
               class="w-full bg-cream/60 border border-borderWarm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-forest"></textarea>
@@ -571,6 +583,14 @@
         <button id="shareTextBtn" type="button"
           class="w-full min-h-[44px] rounded-xl border border-borderWarm bg-white text-forest text-[13px] font-bold">文章だけ送る</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== 日本の宿マップ MODAL ==================== -->
+  <div id="mapModal" role="dialog" aria-modal="true" aria-label="日本の宿マップ" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div class="absolute inset-0" data-close-modal="mapModal"></div>
+    <div id="mapSheet" class="relative bg-paper w-full max-w-lg rounded-t-3xl shadow-2xl flex flex-col" style="max-height: calc(100dvh - var(--safe-top) - 1rem);">
+      <div id="mapBody" class="overflow-y-auto overscroll-contain px-5 pt-5 footer-safe"></div>
     </div>
   </div>
 
@@ -789,7 +809,7 @@
     const LAST_UID_KEY = "tabi_yado_log_last_uid_v2";
     const LAST_BACKUP_KEY = "tabi_yado_log_last_backup_v2";
     const BACKUP_REMIND_DAYS = 30;
-    const MODAL_IDS = ["formModal", "detailModal", "wishModal", "shareModal", "receiveModal", "pwaModal", "dataModal", "confirmDeleteModal"];
+    const MODAL_IDS = ["formModal", "detailModal", "wishModal", "shareModal", "receiveModal", "mapModal", "pwaModal", "dataModal", "confirmDeleteModal"];
     const PRICE_BANDS = ["〜2万円", "2〜4万円", "4万円〜"];       // per person, per night (optional)
     const WISH_SEASONS = ["春", "夏", "秋", "冬", "いつでも"];
     const NICK_KEY = "tabi_yado_log_nickname_v1";
@@ -878,8 +898,8 @@
 
     function bindRakutenSuggest() {
       if (!RAKUTEN_ENABLED) return;
-      bindRakutenInput("inputName", "rakutenSuggest", "inputArea", "innForm", () => markDirty());
-      bindRakutenInput("wishName", "wishRakutenSuggest", "wishArea", "wishForm", () => { wishDirty = true; });
+      bindRakutenInput("inputName", "rakutenSuggest", "inputArea", "innForm", () => { markDirty(); autoPref("stay"); });
+      bindRakutenInput("wishName", "wishRakutenSuggest", "wishArea", "wishForm", () => { wishDirty = true; autoPref("wish"); });
     }
 
     function bindRakutenInput(inputId, boxId, areaId, formId, onPick) {
@@ -1550,6 +1570,7 @@
 
     // --- 6. Form UI Builders & Modal Control ---
     function buildFormControls() {
+      buildPrefSelects();
       // Room style (single choice) and bath/sauna (multi choice) chips
       const styleEl = document.getElementById("roomStyleChips");
       styleEl.innerHTML = ROOM_STYLES.map(rt => `
@@ -1844,6 +1865,12 @@
         $("deleteArea").classList.add("hidden");
       }
 
+      {
+        const pf0 = (inn && PREF_NAMES.has(inn.prefecture)) ? inn.prefecture : ((prefill && PREF_NAMES.has(prefill.prefecture)) ? prefill.prefecture : "");
+        $("inputPref").value = pf0;
+        prefTouched = !!pf0;
+        autoPref("stay");
+      }
       syncRoomChipHighlight();
       syncStarRatingsUI();
       syncPriceUI();
@@ -1911,6 +1938,7 @@
         name,
         stayDate: $("inputDate").value,
         area: $("inputArea").value.trim(),
+        prefecture: $("inputPref").value || guessPrefecture(`${$("inputArea").value} ${$("inputName").value}`),
         roomStyle: formRoomStyle,
         roomBaths: ROOM_BATHS.filter(b => formRoomBaths.has(b)),
         roomNote: $("inputRoomNote").value.trim(),
@@ -1977,6 +2005,390 @@
     // =====================================================================
     //  友達に送る（リンク）・受け取る・行きたいリスト
     // =====================================================================
+    // =====================================================================
+    //  都道府県・日本の宿マップ
+    // =====================================================================
+    // [name, region, col, row] : a tile map (north at the top). Every prefecture is a same-size square, so the small ones are easy to tap.
+    const PREF_ROWS = [
+      ["北海道","北海道",12,0],["青森県","東北",12,1],["岩手県","東北",12,2],["秋田県","東北",11,2],["宮城県","東北",12,3],["山形県","東北",11,3],["福島県","東北",11,4],
+      ["茨城県","関東",12,5],["栃木県","関東",11,5],["群馬県","関東",10,5],["埼玉県","関東",10,6],["千葉県","関東",12,6],["東京都","関東",11,6],["神奈川県","関東",10,7],
+      ["新潟県","中部",10,4],["富山県","中部",9,4],["石川県","中部",8,4],["福井県","中部",7,5],["山梨県","中部",9,6],["長野県","中部",9,5],["岐阜県","中部",8,5],["静岡県","中部",9,7],["愛知県","中部",8,6],
+      ["三重県","近畿",8,7],["滋賀県","近畿",7,6],["京都府","近畿",6,6],["大阪府","近畿",6,7],["兵庫県","近畿",5,6],["奈良県","近畿",7,7],["和歌山県","近畿",6,8],
+      ["鳥取県","中国",4,6],["島根県","中国",3,6],["岡山県","中国",4,7],["広島県","中国",3,7],["山口県","中国",2,7],
+      ["徳島県","四国",5,8],["香川県","四国",4,8],["愛媛県","四国",3,8],["高知県","四国",4,9],
+      ["福岡県","九州・沖縄",1,8],["佐賀県","九州・沖縄",0,8],["長崎県","九州・沖縄",0,9],["熊本県","九州・沖縄",1,9],["大分県","九州・沖縄",2,8],["宮崎県","九州・沖縄",2,9],["鹿児島県","九州・沖縄",1,10],["沖縄県","九州・沖縄",0,11]
+    ];
+    const PREFS = PREF_ROWS.map(([name, region, c, r]) => ({ name, region, c, r, short: Array.from(name.replace(/[県府都]$/, "")).slice(0, 2).join("") }));
+    const PREF_NAMES = new Set(PREFS.map(p => p.name));
+    const PREF_REGIONS = ["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州・沖縄"];
+
+    // Well-known onsen areas / cities → prefecture (used when only an area name is typed)
+    const PLACE_DICT = {
+      "北海道": "札幌,函館,小樽,登別,洞爺,定山渓,ニセコ,富良野,美瑛,旭川,釧路,阿寒,知床,網走,稚内,礼文,利尻,層雲峡,十勝,帯広,支笏湖,積丹,余市,根室,弟子屈,摩周",
+      "青森県": "弘前,八戸,十和田,奥入瀬,酸ヶ湯,浅虫,下北,恐山,津軽,黒石,大鰐",
+      "岩手県": "盛岡,花巻,遠野,平泉,安比,八幡平,雫石,釜石,宮古,大船渡,陸前高田,北上,一関,夏油",
+      "宮城県": "仙台,松島,作並,鳴子,秋保,遠刈田,石巻,気仙沼",
+      "秋田県": "角館,乳頭,田沢湖,男鹿,湯沢市,大館,象潟,鳥海,能代,横手",
+      "山形県": "蔵王,銀山,天童,上山,米沢,鶴岡,酒田,湯田川,肘折,尾花沢,寒河江,庄内",
+      "福島県": "会津,磐梯,裏磐梯,猪苗代,東山温泉,飯坂,土湯,二本松,いわき,郡山,湯野上,大内宿,檜枝岐,白河,喜多方,相馬",
+      "茨城県": "水戸,つくば,大洗,袋田,筑波,日立,笠間,土浦,常陸",
+      "栃木県": "日光,鬼怒川,川治,那須,塩原,宇都宮,足利,益子,奥日光,湯西川,中禅寺,板室",
+      "群馬県": "草津,伊香保,水上,四万,万座,猿ヶ京,みなかみ,榛名,宝川,老神,前橋,高崎,桐生,谷川岳",
+      "埼玉県": "秩父,川越,大宮,所沢,熊谷,長瀞,さいたま,越谷",
+      "千葉県": "房総,館山,鴨川,勝浦,幕張,成田,木更津,九十九里,銚子,千倉,養老渓谷,南房総,浦安",
+      "東京都": "新宿,渋谷,銀座,浅草,上野,池袋,品川,丸の内,六本木,お台場,八王子,奥多摩,伊豆大島,八丈島,小笠原,三宅島,新島,神津島,高尾",
+      "神奈川県": "箱根,湯河原,横浜,鎌倉,江の島,小田原,川崎,横須賀,三浦,強羅,仙石原,宮ノ下,芦ノ湖,葉山,藤沢,厚木,丹沢",
+      "新潟県": "湯沢町,越後湯沢,苗場,月岡,瀬波,佐渡,村上,妙高,燕三条,長岡,上越,魚沼,十日町,松之山,弥彦,岩室",
+      "富山県": "黒部,宇奈月,立山,五箇山,高岡,氷見,魚津,砺波,庄川",
+      "石川県": "金沢,加賀,山代,山中,片山津,粟津,和倉,七尾,輪島,能登,珠洲,白山,小松,湯涌",
+      "福井県": "芦原,あわら,東尋坊,越前,敦賀,小浜,若狭,永平寺,三国,鯖江,勝山,大野",
+      "山梨県": "河口湖,山中湖,富士吉田,甲府,石和,笛吹,甲斐,西湖,精進湖,本栖,身延,昇仙峡,清里,北杜,忍野,下部",
+      "長野県": "軽井沢,松本,上高地,白馬,野沢,志賀高原,湯田中,渋温泉,別所,上諏訪,諏訪,蓼科,木曽,妻籠,安曇野,奈良井,黒姫,戸隠,山ノ内,小諸,上田,飯田,駒ヶ根,美ヶ原,長野市,地獄谷,鹿教湯,白骨,小布施,佐久,昼神,伊那,八ヶ岳",
+      "岐阜県": "高山,飛騨,下呂,白川郷,奥飛騨,平湯,新穂高,福地,郡上,岐阜市,中津川,恵那,馬籠,多治見,関ヶ原,大垣,養老",
+      "静岡県": "熱海,伊東,伊豆,修善寺,下田,浜松,浜名湖,掛川,御殿場,沼津,三島,富士宮,静岡市,清水区,焼津,河津,堂ヶ島,西伊豆,東伊豆,土肥,湯ヶ島,天城,稲取,今井浜,寸又峡,島田,藤枝",
+      "愛知県": "名古屋,犬山,豊橋,岡崎,知多,常滑,蒲郡,西浦,豊田,一宮,瀬戸,半田,日間賀島,篠島,伊良湖,渥美,豊川,新城,設楽",
+      "三重県": "伊勢,鳥羽,志摩,賢島,湯の山,長島,松阪,尾鷲,四日市,桑名,鈴鹿,伊賀,榊原,答志島,御在所",
+      "滋賀県": "大津,彦根,長浜,草津市,近江,琵琶湖,雄琴,守山,近江八幡,甲賀,高島,マキノ,米原",
+      "京都府": "嵐山,祇園,清水寺,河原町,京都市,宮津,天橋立,舞鶴,福知山,亀岡,宇治,伏見,嵯峨,鞍馬,貴船,大原,京丹後,美山,伊根,綾部,丹後",
+      "大阪府": "難波,梅田,心斎橋,道頓堀,天王寺,堺市,関空,大阪市,枚方,箕面,北新地,新大阪,吹田,豊中,岸和田,泉佐野,りんくう",
+      "兵庫県": "神戸,有馬,城崎,姫路,淡路,宝塚,但馬,湯村,香住,洲本,三田,西宮,芦屋,尼崎,明石,豊岡,篠山,丹波,赤穂,出石",
+      "奈良県": "奈良市,吉野,明日香,橿原,天川,十津川,生駒,法隆寺,桜井,室生,東大寺,春日,斑鳩,大和,柳生,五條",
+      "和歌山県": "白浜,南紀,那智勝浦,高野山,湯の峰,田辺,新宮,串本,龍神,紀伊,御坊,有田,橋本,かつらぎ,那智,和歌山市,由良,加太",
+      "鳥取県": "鳥取市,米子,皆生,三朝,倉吉,大山,境港,岩美,浦富,東郷,羽合,湯梨浜,若桜,智頭",
+      "島根県": "松江,出雲,玉造,石見,浜田,隠岐,温泉津,三瓶,益田,津和野,安来,雲南,奥出雲,江津",
+      "岡山県": "倉敷,美観,湯原,奥津,後楽,岡山市,津山,蒜山,吉備,湯郷,牛窓,備前,笠岡,新見,高梁,玉野,真庭",
+      "広島県": "宮島,尾道,呉市,福山,三原,三次,竹原,廿日市,広島市,宮浜,湯来,庄原,帝釈峡,因島,大久野島,鞆の浦,東広島,安芸",
+      "山口県": "下関,萩,長門,長門湯本,秋芳,岩国,錦帯橋,山口市,湯田温泉,防府,周南,宇部,柳井,角島,仙崎,美祢,周防",
+      "徳島県": "祖谷,鳴門,阿波,美馬,吉野川,大歩危,小歩危,三好,牟岐,海陽,神山,阿南",
+      "香川県": "高松,小豆島,琴平,直島,坂出,丸亀,さぬき,観音寺,三豊,豊島,庵治,宇多津",
+      "愛媛県": "道後,松山,今治,宇和島,八幡浜,大洲,内子,西条,新居浜,伊予,石鎚,愛南,砥部",
+      "高知県": "高知市,四万十,室戸,桂浜,土佐,足摺,宿毛,安芸市,梼原,須崎,奈半利,南国",
+      "福岡県": "博多,天神,北九州,門司,久留米,太宰府,柳川,宗像,小倉,福岡市,糸島,二日市,筑後,朝倉,八女,飯塚,うきは",
+      "佐賀県": "嬉野,武雄,唐津,伊万里,有田,呼子,佐賀市,鳥栖,吉野ヶ里,多久,小城",
+      "長崎県": "雲仙,小浜,佐世保,ハウステンボス,平戸,五島,壱岐,対馬,島原,長崎市,波佐見,大村,諫早",
+      "熊本県": "黒川,阿蘇,小国,わいた,杖立,人吉,天草,菊池,玉名,山鹿,熊本市,南小国,宇土,八代,水俣,上天草,高森,南阿蘇,内牧,日奈久",
+      "大分県": "由布院,湯布院,別府,湯平,九重,竹田,日田,臼杵,杵築,国東,宇佐,中津,津久見,佐伯,豊後,玖珠,久住,長湯,天ヶ瀬,由布,大分市",
+      "宮崎県": "高千穂,日南,青島,宮崎市,えびの,都城,延岡,小林,串間,日向,西都,椎葉",
+      "鹿児島県": "霧島,指宿,桜島,屋久島,種子島,奄美,薩摩,枕崎,知覧,川内,出水,阿久根,湧水,与論,徳之島,甑島,垂水,鹿屋,妙見,牧園,嘉例川,国分,姶良,志布志",
+      "沖縄県": "那覇,石垣,宮古島,西表,竹富,久米島,恩納,読谷,北谷,名護,今帰仁,与那国,座間味,渡嘉敷,慶良間,うるま,宜野湾,浦添,糸満,南城,伊江島,美ら海,波照間"
+    };
+    const PREF_KEYWORDS = (() => {
+      const out = [];
+      for (const p of PREFS) {
+        out.push([p.name, p.name]);
+        if (p.name !== "北海道") out.push([p.name.slice(0, -1), p.name]);
+        for (const k of (PLACE_DICT[p.name] || "").split(",")) if (k) out.push([k, p.name]);
+      }
+      return out;
+    })();
+
+    // The longest matching keyword wins ("東京都" beats "京都"; a tie goes to the one written first)
+    function guessPrefecture(text) {
+      const t = String(text || "");
+      if (!t) return "";
+      let best = "", bestLen = 0, bestIdx = 1e9;
+      for (const [k, name] of PREF_KEYWORDS) {
+        const i = t.indexOf(k);
+        if (i < 0) continue;
+        if (k.length > bestLen || (k.length === bestLen && i < bestIdx)) { best = name; bestLen = k.length; bestIdx = i; }
+      }
+      return best;
+    }
+    function effectivePref(inn) {
+      if (inn && PREF_NAMES.has(inn.prefecture)) return inn.prefecture;
+      return guessPrefecture(`${(inn && inn.area) || ""} ${(inn && inn.name) || ""}`);
+    }
+
+    // ----- the 都道府県 selects in the stay / wish forms -----
+    let prefTouched = false, wishPrefTouched = false;
+    function buildPrefSelects() {
+      const opts = `<option value="">未選択</option>` + PREF_REGIONS.map(rg =>
+        `<optgroup label="${escapeHtml(rg)}">${PREFS.filter(p => p.region === rg).map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("")}</optgroup>`).join("");
+      $("inputPref").innerHTML = opts;
+      $("wishPref").innerHTML = opts;
+    }
+    function autoPref(kind) {
+      const w = kind === "wish";
+      const sel = $(w ? "wishPref" : "inputPref");
+      const hint = $(w ? "wishPrefHint" : "prefHint");
+      const area = $(w ? "wishArea" : "inputArea").value;
+      const name = $(w ? "wishName" : "inputName").value;
+      const touched = w ? wishPrefTouched : prefTouched;
+      let auto = false;
+      if (!touched) {
+        const g = guessPrefecture(`${area} ${name}`);
+        sel.value = g;
+        auto = !!g;
+      }
+      let msg = "";
+      if (sel.value && auto) msg = "エリアや宿名から自動で選びました。違うときは選び直してください。";
+      else if (!sel.value && (area.trim() || name.trim())) msg = "都道府県を選ぶと、日本地図に色がつきます。";
+      hint.textContent = msg;
+      hint.classList.toggle("hidden", !msg);
+    }
+
+    // ----- 日本の宿マップ -----
+    let mapSel = "";
+    function mapStats() {
+      const all = liveInns();
+      const visited = {}, wished = {}, unknown = [];
+      for (const i of all.filter(i => isStayInn(i) && isRecordedInn(i))) {
+        const p = effectivePref(i);
+        if (p) (visited[p] = visited[p] || []).push(i); else unknown.push(i);
+      }
+      for (const i of all.filter(isWishInn)) {
+        const p = effectivePref(i);
+        if (p) (wished[p] = wished[p] || []).push(i); else unknown.push(i);
+      }
+      return { visited, wished, unknown };
+    }
+
+    // ----- 本物の日本地図 (jpn-atlas / 国土地理院 Global Map Japan). Loaded from the internet the first time, then kept on this phone -----
+    const GEO_URLS = ["https://cdn.jsdelivr.net/npm/jpn-atlas@1.0.2/japan/japan.json", "https://unpkg.com/jpn-atlas@1.0.2/japan/japan.json"];
+    const GEO_CACHE_KEY = "tabi_yado_log_geo_v1";
+    const MAPMODE_KEY = "tabi_yado_log_mapmode";
+    const JIS_PREFS = ["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+    let geo = null;               // { vb: [x, y, w, h], p: { prefecture name: svg path } }
+    let geoState = "idle";        // idle | loading | ready | failed
+    let mapMode = (lsGet(MAPMODE_KEY) === "tile") ? "tile" : "geo";
+
+    // Decode a TopoJSON "prefectures" object into SVG paths (no extra library needed)
+    function decodeGeo(topo) {
+      const obj = topo && topo.objects && topo.objects.prefectures;
+      if (!obj || !Array.isArray(topo.arcs)) return null;
+      const tr = topo.transform;
+      const arcs = topo.arcs.map(a => {
+        let x = 0, y = 0;
+        return a.map(pt => {
+          if (tr) { x += pt[0]; y += pt[1]; return [x * tr.scale[0] + tr.translate[0], y * tr.scale[1] + tr.translate[1]]; }
+          return [pt[0], pt[1]];
+        });
+      });
+      const ring = (idxs) => {
+        const out = [];
+        for (const i of idxs) {
+          const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i];
+          for (let k = out.length ? 1 : 0; k < a.length; k++) out.push(a[k]);
+        }
+        return out;
+      };
+      let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+      const fmt = (n) => (Math.round(n * 10) / 10).toString();
+      const pathOf = (rings) => rings.map(r => {
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const [x, y] of r) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (Math.max(x1 - x0, y1 - y0) >= 5) { minX = Math.min(minX, x0); maxX = Math.max(maxX, x1); minY = Math.min(minY, y0); maxY = Math.max(maxY, y1); }
+        return "M" + r.map(([x, y]) => fmt(x) + " " + fmt(y)).join("L") + "Z";
+      }).join("");
+      const geoms = obj.type === "GeometryCollection" ? obj.geometries : [obj];
+      const p = {};
+      for (const g of geoms) {
+        const sid = String(g.id == null ? (g.properties && (g.properties.id || g.properties.code)) : g.id);
+        const n = sid.length >= 5 ? parseInt(sid.slice(0, 2), 10) : parseInt(sid, 10);
+        const name = JIS_PREFS[n - 1];
+        if (!name) continue;
+        let rings = [];
+        if (g.type === "Polygon") rings = g.arcs.map(ring);
+        else if (g.type === "MultiPolygon") g.arcs.forEach(poly => poly.forEach(r => rings.push(ring(r))));
+        else continue;
+        p[name] = (p[name] || "") + pathOf(rings);
+      }
+      if (Object.keys(p).length < 40 || !isFinite(minX)) return null;
+      const pad = 6;
+      return { v: 1, vb: [Math.floor(minX - pad), Math.floor(minY - pad), Math.ceil(maxX - minX + pad * 2), Math.ceil(maxY - minY + pad * 2)], p };
+    }
+
+    function loadGeo() {
+      if (geoState === "ready" || geoState === "loading") return;
+      try {
+        const cached = JSON.parse(lsGet(GEO_CACHE_KEY) || "null");
+        if (cached && cached.v === 1 && cached.p && Object.keys(cached.p).length >= 40 && Array.isArray(cached.vb)) { geo = cached; geoState = "ready"; return; }
+      } catch (e) { /* ignore */ }
+      geoState = "loading";
+      (async () => {
+        for (const url of GEO_URLS) {
+          try {
+            const ctl = new AbortController();
+            const timer = setTimeout(() => ctl.abort(), 20000);
+            const res = await fetch(url, { signal: ctl.signal });
+            clearTimeout(timer);
+            if (!res.ok) continue;
+            const g = decodeGeo(await res.json());
+            if (!g) continue;
+            geo = g; geoState = "ready";
+            lsSet(GEO_CACHE_KEY, JSON.stringify(g));
+            break;
+          } catch (e) { /* try the next address */ }
+        }
+        if (geoState !== "ready") geoState = "failed";
+        if (!$("mapModal").classList.contains("hidden")) renderMapSheet();
+      })();
+    }
+
+    function geoSvgHtml(visited, wished) {
+      const colorOf = (n, w) => n >= 3 ? "#A63A2B" : n === 2 ? "#B9503F" : n === 1 ? "#CC7A6B" : (w > 0 ? "#EBC9C1" : "#E6DFCE");
+      const one = (name) => {
+        const n = (visited[name] || []).length, w = (wished[name] || []).length;
+        const sel = mapSel === name;
+        const stroke = sel ? "#1E3A2F" : (n === 0 && w > 0 ? "#A63A2B" : "#FBF9F5");
+        const sw = sel ? 2.6 : (n === 0 && w > 0 ? 1.1 : 0.9);
+        const dash = (!sel && n === 0 && w > 0) ? ` stroke-dasharray="3 2"` : "";
+        const label = `${name} 泊まった${n}軒${w ? " 行きたい" + w + "軒" : ""}`;
+        return `<path data-pref="${escapeHtml(name)}" d="${geo.p[name]}" fill="${colorOf(n, w)}" fill-rule="evenodd" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"${dash} role="button" tabindex="0" aria-label="${escapeHtml(label)}" style="cursor:pointer"/>`;
+      };
+      const names = PREFS.map(p => p.name).filter(n => geo.p[n] && n !== mapSel);
+      if (mapSel && geo.p[mapSel]) names.push(mapSel);   // selected one is drawn last, so its outline is not hidden
+      const [x, y, w, h] = geo.vb;
+      return `<svg viewBox="${x} ${y} ${w} ${h}" class="w-full h-auto" role="group" aria-label="日本の都道府県マップ">${names.map(one).join("")}</svg>`;
+    }
+
+    function mapSvgHtml(visited, wished) {
+      if (mapMode === "geo" && geoState === "ready" && geo) return geoSvgHtml(visited, wished);
+      return tileSvgHtml(visited, wished);
+    }
+
+    function tileSvgHtml(visited, wished) {
+      const T = 26, STEP = 28, W = 13 * STEP - 2, H = 12 * STEP - 2;
+      const tiles = PREFS.map(p => {
+        const x = p.c * STEP, y = p.r * STEP;
+        const n = (visited[p.name] || []).length, w = (wished[p.name] || []).length;
+        let fill = "#FBF9F5", stroke = "#DFD8C8", txt = "#8B877B", dash = "", sw = 1.2;
+        if (n > 0) { fill = n >= 3 ? "#A63A2B" : (n === 2 ? "#B9503F" : "#CC7A6B"); stroke = fill; txt = "#FFFFFF"; }
+        else if (w > 0) { stroke = "#A63A2B"; txt = "#A63A2B"; dash = ` stroke-dasharray="3 2"`; sw = 1.6; }
+        if (mapSel === p.name) { stroke = "#1E3A2F"; sw = 2.6; dash = ""; }
+        const label = `${p.name} 泊まった${n}軒${w ? " 行きたい" + w + "軒" : ""}`;
+        return `<g data-pref="${escapeHtml(p.name)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}" style="cursor:pointer">
+          <rect x="${x}" y="${y}" width="${T}" height="${T}" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>
+          <text x="${x + T / 2}" y="${y + T / 2 + 3.8}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${txt}" style="pointer-events:none">${escapeHtml(p.short)}</text>
+          ${n >= 2 ? `<text x="${x + T - 3}" y="${y + 8.5}" text-anchor="end" font-size="7.5" font-weight="700" fill="#FFFFFF" style="pointer-events:none">${n}</text>` : ""}
+        </g>`;
+      }).join("");
+      return `<svg viewBox="-2 -2 ${W + 4} ${H + 4}" class="w-full h-auto" role="group" aria-label="日本の都道府県マップ">${tiles}</svg>`;
+    }
+
+    function renderMapSheet() {
+      const body = $("mapBody");
+      const keep = body.scrollTop;
+      const { visited, wished, unknown } = mapStats();
+      const n = Object.keys(visited).length;
+      const left = 47 - n;
+      const regions = PREF_REGIONS.map(rg => {
+        const list = PREFS.filter(p => p.region === rg);
+        const done = list.filter(p => visited[p.name]).length;
+        const full = done === list.length;
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-bold ${full ? "bg-terracotta text-[#FBF8F1]" : "bg-white border border-borderWarm text-forest"}">${full ? "✦ " : ""}${escapeHtml(rg)} <span class="tabular-nums">${done}/${list.length}</span></span>`;
+      }).join("");
+
+      let panel = `<p class="text-[12.5px] text-[#6B675D] text-center py-1">県をタップすると、その県の宿が見られます。</p>`;
+      if (mapSel) {
+        const st = (visited[mapSel] || []).slice().sort((a, b) => String(b.stayDate).localeCompare(String(a.stayDate)));
+        const ws = wished[mapSel] || [];
+        const rows = st.map(i => `<button type="button" data-map-open="${escapeHtml(i.id)}" class="w-full text-left flex items-center gap-2 px-3 min-h-[48px] rounded-xl bg-white border border-borderWarm">
+            <span class="min-w-0 flex-1"><span class="block font-serif text-[15px] font-bold text-forest truncate">${escapeHtml(i.name)}</span>
+            <span class="block text-[11.5px] text-[#6B675D]">${escapeHtml(i.stayDate ? i.stayDate.slice(0, 4) + "年" + Number(i.stayDate.slice(5, 7)) + "月" : "")}</span></span>
+            ${Number(i.ratingOverall) > 0 ? `<span class="shrink-0 font-serif text-sm font-bold text-gold tabular-nums">★ ${Number(i.ratingOverall).toFixed(1)}</span>` : ""}</button>`).join("") +
+          ws.map(i => `<button type="button" data-map-wish="${escapeHtml(i.id)}" class="w-full text-left flex items-center gap-2 px-3 min-h-[44px] rounded-xl border border-dashed border-[#CFC6B2] bg-paper/70">
+            <span class="shrink-0 text-[11px] font-bold text-terracotta">行きたい</span><span class="min-w-0 flex-1 truncate text-[14px] text-forest font-medium">${escapeHtml(i.name)}</span></button>`).join("");
+        panel = `<div class="mt-1"><div class="flex items-baseline gap-2 mb-2"><span class="font-serif text-lg font-bold text-forest">${escapeHtml(mapSel)}</span>
+          <span class="text-xs text-[#6B675D]">泊まった ${st.length}軒${ws.length ? " ・ 行きたい " + ws.length + "軒" : ""}</span></div>
+          <div class="space-y-2">${rows || `<p class="text-[13px] text-[#6B675D]">まだ記録がありません。</p>`}</div></div>`;
+      }
+
+      const unk = unknown.length ? `
+        <div class="mt-5 pt-4 border-t border-[#EAE4D7]">
+          <div class="text-[12px] font-bold tracking-widest text-gold mb-1">県が分からない宿 <span class="tabular-nums">${unknown.length}</span></div>
+          <p class="text-xs text-[#6B675D] mb-2">県を選ぶと、地図に色がつきます。</p>
+          <div class="space-y-2">${unknown.map(i => `<div class="flex items-center gap-2">
+            <span class="min-w-0 flex-1 truncate text-[14px] font-medium text-forest">${isWishInn(i) ? `<span class="text-[11px] font-bold text-terracotta mr-1">行きたい</span>` : ""}${escapeHtml(i.name)}</span>
+            <select data-map-setpref="${escapeHtml(i.id)}" aria-label="${escapeHtml(i.name)}の都道府県" class="shrink-0 max-w-[9rem] bg-white border border-borderWarm rounded-lg px-2 py-2 text-[13px]">
+              <option value="">県を選ぶ</option>${PREFS.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("")}</select></div>`).join("")}</div>
+        </div>` : "";
+
+      body.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[12px] font-bold tracking-widest text-gold">日本の宿マップ</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5"><span class="font-serif text-[34px] font-bold text-terracotta leading-none tabular-nums">${n}</span>
+              <span class="text-[13px] text-[#6B675D]">/ 47 都道府県</span></div>
+            <p class="text-[12.5px] text-[#6B675D] mt-1">${n === 0 ? "宿を記録すると、泊まった県に色がつきます。" : (left === 0 ? "全国制覇です！" : `あと${left}県で全国制覇`)}</p>
+          </div>
+          <button type="button" aria-label="閉じる" data-close-modal="mapModal"
+            class="shrink-0 w-10 h-10 -mt-1 -mr-2 inline-flex items-center justify-center text-[#6B675D]">${ICONS.close}</button>
+        </div>
+        <div class="mt-3 h-1.5 rounded-full bg-[#E7E0D0] overflow-hidden"><div class="h-full bg-terracotta" style="width:${Math.round(n / 47 * 100)}%"></div></div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-[#6B675D]">${mapMode === "geo" && geoState === "loading" ? "地図を読み込み中…（そのあいだはマス表示）" : (mapMode === "geo" && geoState === "failed" ? "地図データを読み込めなかったので、マス表示にしています。" : "")}</span>
+          <div role="group" aria-label="表示の切り替え" class="shrink-0 inline-flex rounded-lg bg-[#EAE3D3] p-0.5 text-[12px] font-bold">
+            <button type="button" data-map-mode="geo" aria-pressed="${mapMode === "geo"}" class="px-3 min-h-[30px] rounded-md ${mapMode === "geo" ? "bg-forest text-white" : "text-[#6B675D]"}">地図</button>
+            <button type="button" data-map-mode="tile" aria-pressed="${mapMode === "tile"}" class="px-3 min-h-[30px] rounded-md ${mapMode === "tile" ? "bg-forest text-white" : "text-[#6B675D]"}">マス</button>
+          </div>
+        </div>
+        <div class="mt-2">${mapSvgHtml(visited, wished)}</div>
+        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 mt-2 text-[11px] text-[#6B675D]">
+          <span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-3 rounded-[3px]" style="background:#CC7A6B"></i>泊まった（回数が多いほど濃く）</span>
+          <span class="inline-flex items-center gap-1"><i class="inline-block w-3 h-3 rounded-[3px] border border-dashed" style="border-color:#A63A2B"></i>行きたい</span>
+        </div>
+        ${mapMode === "geo" && geoState === "ready" ? `<p class="text-[10px] text-[#9A968A] mt-1.5">地図データ：国土地理院 Global Map Japan（jpn-atlas）</p>` : ""}
+        <div class="flex flex-wrap gap-1.5 mt-3.5">${regions}</div>
+        <div class="mt-4">${panel}</div>
+        ${unk}`;
+      body.scrollTop = keep;
+      body.querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => closeOverlay("mapModal")));
+    }
+
+    function openMapModal() {
+      mapSel = "";
+      if (mapMode === "geo") loadGeo();
+      renderMapSheet();
+      $("mapBody").scrollTop = 0;
+      openOverlay("mapModal");
+    }
+
+    function setPrefecture(id, pref) {
+      const inn = allInns.find(i => i.id === id);
+      if (!inn || (pref && !PREF_NAMES.has(pref))) return;
+      const rec = { ...inn, prefecture: pref, updatedAt: Date.now() };
+      upsertLocal(rec);
+      saveLocalCache(allInns);
+      cloudWrite(id, rec);
+      renderMapSheet();
+      renderDashboard();
+    }
+
+    function bindMapEvents() {
+      $("statsRow").addEventListener("click", openMapModal);
+      $("statsRow").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMapModal(); } });
+      const body = $("mapBody");
+      body.addEventListener("click", (e) => {
+        const mm = e.target.closest("[data-map-mode]");
+        if (mm) {
+          mapMode = mm.dataset.mapMode === "tile" ? "tile" : "geo";
+          lsSet(MAPMODE_KEY, mapMode);
+          if (mapMode === "geo") { if (geoState === "failed") geoState = "idle"; loadGeo(); }
+          renderMapSheet();
+          return;
+        }
+        const g = e.target.closest("[data-pref]");
+        if (g) { mapSel = mapSel === g.dataset.pref ? "" : g.dataset.pref; renderMapSheet(); return; }
+        const o = e.target.closest("[data-map-open]");
+        if (o) { closeOverlay("mapModal"); openDetail(o.dataset.mapOpen); return; }
+        const w = e.target.closest("[data-map-wish]");
+        if (w) {
+          const inn = liveInns().find(i => i.id === w.dataset.mapWish);
+          if (inn) { closeOverlay("mapModal"); openWishModal(inn); }
+        }
+      });
+      body.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const g = e.target.closest && e.target.closest("[data-pref]");
+        if (g) { e.preventDefault(); mapSel = mapSel === g.dataset.pref ? "" : g.dataset.pref; renderMapSheet(); }
+      });
+      body.addEventListener("change", (e) => {
+        const s = e.target.closest("[data-map-setpref]");
+        if (s && s.value) setPrefecture(s.dataset.mapSetpref, s.value);
+      });
+    }
+
     function loadSharePref() {
       let saved = {};
       try { saved = JSON.parse(lsGet(SHARE_PREF_KEY) || "{}") || {}; } catch (e) { saved = {}; }
@@ -2007,6 +2419,7 @@
       const o = { v: 1, from: nick, n: inn.name };
       if (inn.area) o.a = inn.area;
       if (inn.roomType) o.rm = inn.roomType;
+      { const pf = effectivePref(inn); if (pf) o.pf = pf; }
       if (opt.map) { const m = resolveGoogleMapUrl(inn); if (m) o.m = m; }
       if (opt.price && PRICE_BANDS.includes(inn.priceBand)) o.p = inn.priceBand;
       if (opt.date && inn.stayDate) o.d = inn.stayDate;
@@ -2035,6 +2448,7 @@
         area: cleanStr(o.a, 80),
         roomType: cleanStr(o.rm, 80),
         mapUrl: (m.length <= 1500 && SAFE_MAP_RE.test(m)) ? m : "",
+        prefecture: PREF_NAMES.has(o.pf) ? o.pf : guessPrefecture(`${cleanStr(o.a, 80)} ${name}`),
         ratings: rt,
         repeatIntent: ["ぜひまた行きたい", "機会があれば", "1回で満足"].includes(o.rp) ? o.rp : "",
         tags: Array.isArray(o.tg) ? o.tg.map(t => cleanStr(t, 20)).filter(Boolean).slice(0, 12) : [],
@@ -2220,7 +2634,7 @@
       const prev = allInns.find(i => i.id === id);
       const now = Date.now();
       const rec = {
-        id, kind: "friend", fromName: c.from, name: c.name, area: c.area, roomType: c.roomType, mapUrl: c.mapUrl,
+        id, kind: "friend", fromName: c.from, name: c.name, area: c.area, prefecture: c.prefecture || "", roomType: c.roomType, mapUrl: c.mapUrl,
         priceBand: c.priceBand, repeatIntent: c.repeatIntent, tags: c.tags,
         ratingOverall: c.ratings[0], ratingOnsen: c.ratings[1], ratingFood: c.ratings[2], ratingRoom: c.ratings[3], ratingService: c.ratings[4],
         highlight: c.highlight, foodBathMemo: c.foodBathMemo, nextMemo: c.nextMemo, sharedStayDate: c.stayDate,
@@ -2244,7 +2658,7 @@
       const now = Date.now();
       const id = `wish_${now}_${Math.random().toString(36).slice(2, 6)}`;
       const rec = {
-        id, kind: "wish", name: f.name, area: f.area || "", mapUrl: f.mapUrl || "",
+        id, kind: "wish", name: f.name, area: f.area || "", prefecture: f.prefecture || effectivePref(f) || "", mapUrl: f.mapUrl || "",
         wishReason: f.highlight || "", wishSeason: "", priceBand: f.priceBand || "",
         recommendedBy: `${f.fromName}さん`, fromInnId,
         stayDate: "", tags: [], status: "wish", deleted: false, schemaVersion: SCHEMA_VERSION,
@@ -2259,7 +2673,7 @@
     function handleReceiveToWish() {
       const c = pendingShare;
       if (!c) return;
-      const fake = { id: friendIdOf(c), fromName: c.from, name: c.name, area: c.area, mapUrl: c.mapUrl, highlight: c.highlight, priceBand: c.priceBand };
+      const fake = { id: friendIdOf(c), fromName: c.from, name: c.name, area: c.area, prefecture: c.prefecture, mapUrl: c.mapUrl, highlight: c.highlight, priceBand: c.priceBand };
       const rec = saveWishFromFriend(fake);
       closeReceiveModal();
       activeSection = "wish";
@@ -2287,6 +2701,9 @@
       $("wishArea").value = src.area || "";
       $("wishReason").value = src.wishReason || "";
       $("wishFrom").value = src.recommendedBy || "";
+      $("wishPref").value = PREF_NAMES.has(src.prefecture) ? src.prefecture : "";
+      wishPrefTouched = !!$("wishPref").value;
+      autoPref("wish");
       wishSeason = WISH_SEASONS.includes(src.wishSeason) ? src.wishSeason : "";
       wishPrice = PRICE_BANDS.includes(src.priceBand) ? src.priceBand : "";
       $("wishSubtitle").textContent = inn ? "EDIT WISH" : "WISH LIST";
@@ -2321,6 +2738,7 @@
       const rec = {
         id, kind: "wish", name,
         area: $("wishArea").value.trim(),
+        prefecture: $("wishPref").value || guessPrefecture(`${$("wishArea").value} ${$("wishName").value}`),
         mapUrl: (prev && prev.mapUrl) || "",
         wishReason: $("wishReason").value.trim(),
         wishSeason,
@@ -2373,7 +2791,7 @@
         <p class="text-xs text-[#6B675D] leading-relaxed mt-1">気になった宿や、友達のおすすめを登録できます。右下の「行きたい宿を追加」から。</p>
         <div class="mt-3 rounded-lg border border-borderWarm bg-paper p-3 opacity-60 select-none pointer-events-none" aria-hidden="true">
           <div class="flex items-center justify-between gap-2 mb-1"><span class="text-[11px] text-[#6B675D]">伊豆 · 冬に行きたい</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-goldLight text-[#6E5226]">例</span></div>
-          <div class="font-serif text-[15px] font-bold text-forest"><span class="text-[#B3382B]">✦</span> 海辺の宿 潮騒</div>
+          <div class="font-serif text-[15px] font-bold text-forest">海辺の宿 潮騒</div>
           <div class="text-xs text-[#6B675D] mt-0.5">夕日が見える露天風呂つきの部屋</div>
         </div></div>`;
     }
@@ -2381,13 +2799,13 @@
     function friendPlaceholderHtml() {
       return `<div class="rounded-xl border border-dashed border-[#CFC6B2] bg-paper/60 p-4">
         <div class="text-[13px] font-bold text-forest">友達が送ってくれた宿が、ここに届きます</div>
-        <p class="text-xs text-[#6B675D] leading-relaxed mt-1">友達から届いたリンクを開くと、保存できます。</p>
+        <p class="text-xs text-[#6B675D] leading-relaxed mt-1">友達から届いたリンクを開くと、保存できます。自分の宿を送るときは、宿ログの各宿にある共有マークを押します。</p>
         <div class="mt-3 rounded-lg border border-borderWarm bg-paper p-3 opacity-60 select-none pointer-events-none" aria-hidden="true">
           <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-brass text-white text-[11px] font-bold flex items-center justify-center">ゆ</span>
             <span class="flex-1 text-xs text-[#6B675D]">ゆみさんから</span><span class="text-xs font-bold text-gold">★ 5.0</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-goldLight text-[#6E5226]">例</span></div>
           <div class="font-serif text-[15px] font-bold text-forest mt-1.5">山里の宿 あかり</div>
         </div>
-        <button type="button" data-action="friend-send-first" class="mt-3 w-full min-h-[44px] rounded-xl border border-forest text-forest text-[13px] font-bold active:scale-[0.99] transition">自分の宿を友達に送ってみる</button>
+        <button type="button" data-action="friend-send-first" class="mt-3 w-full min-h-[44px] rounded-xl border border-forest text-forest text-[13px] font-bold active:scale-[0.99] transition">宿ログから選んで送る</button>
       </div>`;
     }
 
@@ -2408,7 +2826,7 @@
         const rv = (revisitAll || []).filter(match).sort((a, b) => String(b.stayDate).localeCompare(String(a.stayDate)));
         if (wishes.length === 0 && !q) html += groupHeadHtml("これから行きたい", 0) + wishPlaceholderHtml();
         else if (wl.length) html += groupHeadHtml("これから行きたい", wl.length) + wl.map(wishCardHtml).join("");
-        if (rv.length) html += groupHeadHtml("また泊まりたい", rv.length) + rv.map(revisitCardHtml).join("");
+        if (rv.length) html += groupHeadHtml("また行きたい", rv.length) + rv.map(revisitCardHtml).join("");
       } else {
         const fl = friends.filter(match).sort(byNew("receivedAt"));
         if (friends.length === 0 && !q) html = friendPlaceholderHtml();
@@ -2429,15 +2847,18 @@
       const idAttr = escapeHtml(inn.id);
       const mapUrl = resolveGoogleMapUrl(inn);
       const overall = Number(inn.ratingOverall) || 0;
-      const when = inn.stayDate ? `${inn.stayDate.slice(0, 4)}年${Number(inn.stayDate.slice(5, 7))}月に宿泊` : "";
-      const meta = [inn.area, when, priceLabel(inn)].filter(Boolean).join(" · ");
+      const when = inn.stayDate ? `${inn.stayDate.slice(0, 4)}年${Number(inn.stayDate.slice(5, 7))}月` : "";
+      const meta = [inn.area, when].filter(Boolean).join(" · ");
       const mapBtn = mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" aria-label="地図"
           class="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl border border-borderWarm bg-white text-forest">${ICONS.mapPin}</a>` : "";
       return `
         <article data-open-inn="${idAttr}" class="bg-paper rounded-xl border border-borderWarm px-4 py-3 cursor-pointer flex items-center gap-3">
           <div class="min-w-0 flex-1">
-            <div class="truncate text-xs text-[#6B675D]">${escapeHtml(meta)}</div>
-            <h2 class="font-serif text-[16px] font-bold text-forest leading-snug truncate"><span class="text-gold" aria-hidden="true">✦</span> ${escapeHtml(inn.name)}</h2>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-terracotta text-[#FBF8F1] tracking-wide"><span class="text-[10px] text-[#F6DFB6]">✦</span>ぜひまた行きたい</span>
+              <span class="min-w-0 truncate text-[11.5px] text-[#6B675D]">${escapeHtml(meta)}</span>
+            </div>
+            <h2 class="font-serif text-[16px] font-bold text-forest leading-snug truncate">${escapeHtml(inn.name)}</h2>
           </div>
           ${overall > 0 ? `<span class="shrink-0 font-serif text-sm font-bold text-gold tabular-nums">★ ${overall.toFixed(1)}</span>` : ""}
           ${mapBtn}
@@ -2460,7 +2881,7 @@
             <span class="min-w-0 truncate text-xs text-[#6B675D]">${escapeHtml(metaParts.join(" · ") || "エリア未設定")}</span>
             ${badge}
           </div>
-          <h2 class="font-serif text-[17px] font-bold text-forest leading-snug mb-2"><span class="text-[#B3382B]" aria-hidden="true">✦</span> ${escapeHtml(inn.name)}</h2>
+          <h2 class="font-serif text-[17px] font-bold text-forest leading-snug mb-2">${escapeHtml(inn.name)}</h2>
           ${inn.wishReason ? `<p class="text-[13px] text-[#353836] leading-relaxed mb-3 line-clamp-3">${escapeHtml(inn.wishReason)}</p>` : ""}
           <div class="flex items-center gap-2 pt-2.5 border-t border-[#EAE4D7]">
             <button type="button" data-action="wish-convert" data-id="${idAttr}"
@@ -2806,13 +3227,19 @@
       $("detailFooter").innerHTML = `
         <button type="button" id="detailEditBtn" data-id="${escapeHtml(inn.id)}"
           class="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-forest text-white text-sm font-bold active:scale-[0.99] transition">
-          ${ICONS.brush}<span>${isRecorded ? "この記録を編集する" : (upcoming ? "予定を編集する" : "感想を記録する")}</span>
+          ${ICONS.brush}<span class="whitespace-nowrap">${isRecorded ? "記録を編集" : (upcoming ? "予定を編集" : "感想を記録")}</span>
         </button>
         ${mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 rounded-xl border border-borderWarm bg-white text-forest text-sm font-medium">${ICONS.mapPin}<span>Googleマップ</span></a>` : ""}`;
+          class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 rounded-xl border border-borderWarm bg-white text-forest text-sm font-medium">${ICONS.mapPin}<span>地図</span></a>` : ""}
+        <button type="button" id="detailShareBtn" aria-label="友達に送る"
+          class="shrink-0 inline-flex items-center justify-center w-12 h-12 rounded-xl border border-borderWarm bg-white text-forest">${ICONS.share}</button>`;
 
       $("detailBody").scrollTop = 0;
       $("detailBody").querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => closeOverlay("detailModal")));
+      $("detailShareBtn").addEventListener("click", () => {
+        closeOverlay("detailModal");
+        openShareModal(inn);
+      });
       $("detailEditBtn").addEventListener("click", () => {
         closeOverlay("detailModal");
         openFormModal(inn);
@@ -2903,6 +3330,7 @@
           name: String(item.name).trim(),
           stayDate: /^\d{4}-\d{2}-\d{2}$/.test(item.stayDate || "") ? item.stayDate : "",
           area: String(item.area || ""),
+          prefecture: PREF_NAMES.has(item.prefecture) ? item.prefecture : "",
           roomType: String(item.roomType || ""),
           mapUrl: extractValidUrl(item.mapUrl || ""),
           ratingOverall: clampRating(item.ratingOverall),
@@ -3052,6 +3480,13 @@
       $("receiveFriendBtn").addEventListener("click", handleReceiveToFriend);
       $("receiveCloseBtn").addEventListener("click", closeReceiveModal);
       window.addEventListener("hashchange", checkIncomingShare);
+      bindMapEvents();
+      $("inputArea").addEventListener("input", () => autoPref("stay"));
+      $("inputName").addEventListener("input", () => autoPref("stay"));
+      $("inputPref").addEventListener("change", () => { prefTouched = !!$("inputPref").value; autoPref("stay"); });
+      $("wishArea").addEventListener("input", () => autoPref("wish"));
+      $("wishName").addEventListener("input", () => autoPref("wish"));
+      $("wishPref").addEventListener("change", () => { wishPrefTouched = !!$("wishPref").value; wishDirty = true; autoPref("wish"); });
       $("nickInput").addEventListener("input", (e) => setNickname(e.target.value));
 
       // Card List Actions (Edit / Share)
@@ -3059,9 +3494,10 @@
         if (e.target.closest("a")) return; // map links just navigate
         const btn = e.target.closest("[data-action]");
         if (btn && btn.dataset.action === "friend-send-first") {
-          const mine = stayInns().filter(isRecordedInn).sort((a, b) => String(b.stayDate).localeCompare(String(a.stayDate)));
-          if (mine.length === 0) { showToast("先に宿を1件記録すると、友達に送れます"); return; }
-          openShareModal(mine[0]);
+          activeSection = "stay";
+          renderDashboard();
+          window.scrollTo({ top: 0 });
+          showToast("送りたい宿の共有マーク（↗）を押してください");
           return;
         }
         if (btn) {
@@ -3076,7 +3512,7 @@
             renderDashboard();
             showToast(w ? "行きたいリストに追加しました" : "すでに行きたいリストにあります");
           } else if (act === "friend-stay") {
-            openFormModal(null, { name: inn.name, area: inn.area, mapUrl: inn.mapUrl, priceBand: inn.priceBand });
+            openFormModal(null, { name: inn.name, area: inn.area, prefecture: inn.prefecture, mapUrl: inn.mapUrl, priceBand: inn.priceBand });
           } else if (act === "friend-delete") {
             pendingDeleteId = inn.id;
             openOverlay("confirmDeleteModal");
